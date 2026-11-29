@@ -316,7 +316,7 @@ function drawMonster(e, t, lx, ly, scary) {
 }
 
 /* ---------- bosses ---------- */
-function bodyGrad(c, r, col, col2) { const g = c.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, 0, r * 1.2); g.addColorStop(0, shade(col, 0.45)); g.addColorStop(0.55, col); g.addColorStop(1, col2); return g; }
+function bodyGrad(c, r, col, col2) { return col; const g = c.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, 0, r * 1.2); g.addColorStop(0, shade(col, 0.45)); g.addColorStop(0.55, col); g.addColorStop(1, col2); return g; }
 function bossEyes(c, r, lx, ly, n = 2, sz = 0.2, sp = 0.4, y = -0.15) {
   for (let k = 0; k < n; k++) { const x = (k - (n - 1) / 2) * r * sp + lx * r * 0.1, yy = r * y + ly * r * 0.1, es = r * sz; c.fillStyle = '#ffe3e3'; c.beginPath(); c.arc(x, yy, es, 0, TAU); c.fill(); c.strokeStyle = '#1a1424'; c.lineWidth = 2; c.stroke(); c.globalCompositeOperation = 'lighter'; glow(x + lx * es * 0.3, yy + ly * es * 0.3, es * 1.8, '#ff2020', 0.8); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#b00000'; c.beginPath(); c.arc(x + lx * es * 0.35, yy + ly * es * 0.35, es * 0.5, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + lx * es * 0.35 - es * 0.15, yy + ly * es * 0.35 - es * 0.18, es * 0.15, 0, TAU); c.fill(); c.strokeStyle = '#1a1424'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - es * 1.2, yy - es * 1.4 + (k % 2 ? 0 : es * 0.5)); c.lineTo(x + es * 1.2, yy - es * 1.4 + (k % 2 ? es * 0.5 : 0)); c.stroke(); }
 }

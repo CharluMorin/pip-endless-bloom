@@ -33,6 +33,7 @@ function drawDecor() {
   for (const d of MAP.decor) {
     if (d.x < CAM.x - 30 || d.x > CAM.x + W + 30 || d.y < CAM.y - 30 || d.y > CAM.y + H + 30) continue;
     if (DECOR_GLOW[d.t]) { c.globalCompositeOperation = 'lighter'; const col = d.t === 'ember' ? '#ff922b' : d.t === 'star' ? '#d0bfff' : d.t === 'sparkle' ? '#ffffff' : (MAP.biome.id === 'crystal' ? '#e599f7' : '#66d9e8'); glow(d.x, d.y, 8 + 3 * Math.sin(T * 2 + d.ph), col, 0.5 + 0.3 * Math.sin(T * 3 + d.ph)); c.globalCompositeOperation = 'source-over'; continue; }
+    const ds = decorSprite(d.t, d.v); if (ds) { const off = (d.t === 'grass' || d.t === 'flower') && Math.floor(T * 1.5 + d.ph) % 2 ? PX : 0; c.drawImage(ds, Math.round(d.x / PX - 4) * PX + off, Math.round(d.y / PX - 4) * PX, 27, 27); continue; }
     const sway = (d.t === 'grass' || d.t === 'grass2' || d.t === 'flower') ? Math.sin(T * 2 + d.ph) * 0.12 : 0;
     if (sway) { c.save(); c.translate(d.x, d.y + 8); c.rotate(sway); c.drawImage(artScaled(bakeDecor(d.t, d.v), 1), -20, -28, 40, 40); c.restore(); }
     else c.drawImage(artScaled(bakeDecor(d.t, d.v), 1), d.x - 20, d.y - 20, 40, 40);
@@ -50,6 +51,7 @@ function drawObstacle(o) {
     return;
   }
   if (behind) c.globalAlpha = 0.5;
+  const hs = obsSprite(o); if (hs) { c.drawImage(hs.cv, Math.round(o.x / PX - hs.bx) * PX, Math.round(o.y / PX - hs.by) * PX, hs.cv.width * PX, hs.cv.height * PX); c.globalAlpha = 1; const gc = OBS_GLOW[o.type]; if (gc) { c.globalCompositeOperation = 'lighter'; glow(o.x, o.y - o.r * 1.2, o.r * 1.6, gc, 0.3 + 0.1 * Math.sin(T * 2 + o.x)); c.globalCompositeOperation = 'source-over'; } return; }
   const sway = (o.type === 'tree' || o.type === 'tree2' || o.type === 'pine' || o.type === 'reed' || o.type === 'bush') ? Math.sin(T * 1.5 + o.x) * 0.025 : 0;
   if (sway) { c.save(); c.translate(o.x, o.y); c.rotate(sway); c.drawImage(artScaled(cv, s), -110 * s, -220 * 0.62 * s, 220 * s, 220 * s); c.restore(); }
   else c.drawImage(artScaled(cv, s), o.x - 110 * s, o.y - 220 * 0.62 * s, 220 * s, 220 * s);
@@ -111,25 +113,23 @@ function drawEnemySprite(e, scary) {
   else { if (e.elite) glow(e.x, e.y, e.r * 2.4, e.eliteCol, 0.55 + 0.2 * Math.sin(T * 8)); if (MON[e.type].feat.includes('glow')) glow(e.x, e.y, e.r * 2.6, MON[e.type].col, 0.45); }
   c.globalCompositeOperation = 'source-over';
   if (e.boss) { const d = Math.hypot(dx, dy) || 1; pxSprite(e.x, e.y, e.kind === 'wyrm' ? 640 : e.r * 4.6, () => drawBoss(e, T, dx / d, dy / d), flash); return; }
-  // cached animation frames: 8 look directions x 8 frames
-  const di = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8, lx = Math.cos(di * Math.PI / 4), ly = Math.sin(di * Math.PI / 4);
-  const fr = Math.floor((e.t + e.ph) * 12) % 8;
-  const key = e.type + '|' + (e.elite ? 1 : 0) + (e.small ? 1 : 0) + (scary ? 1 : 0) + (flash ? 1 : 0) + (e.burrow ? 1 : 0) + (e.windup ? 1 : 0) + (e.dormant ? 1 : 0) + (e.near ? 1 : 0) + '|' + di + '|' + fr;
-  let cv = monFrames.get(key);
-  if (!cv) { const n = Math.ceil((e.r * 4.6 + 20) / PX / 2) * 2, tq = fr / 12, fake = Object.assign({}, e, { x: 0, y: 0, t: tq, ph: 0, flash: 0, hp: 1, maxHp: 1, stolen: 0 }); cv = bakePixel(n, () => drawMonster(fake, tq, lx, ly, scary), flash); monFrames.set(key, cv); }
+  const dd = Math.hypot(dx, dy) || 1, lxi = dx / dd > 0.4 ? 1 : dx / dd < -0.4 ? -1 : 0, lyi = dy / dd > 0.5 ? 1 : dy / dd < -0.5 ? -1 : 0, fr = Math.floor((e.t + e.ph) * 7) % 4;
+  const cv = monFrame(e.type, fr, lxi, lyi, { scary: scary ? 1 : 0, elite: e.elite ? 1 : 0, small: e.small ? 1 : 0, flash: flash ? 1 : 0, burrow: e.burrow ? 1 : 0, windup: e.windup ? 1 : 0, dormant: e.dormant ? 1 : 0 });
+  const shake = e.windup ? (Math.floor(T * 30) % 2 ? PX : -PX) : 0;
   const md = MON[e.type], ghost = md.arch === 'ghost' || md.shape === 'ghost';
   if (ghost) c.globalAlpha = 0.55 + 0.3 * Math.sin(e.t * 4);
-  const n = cv.width, ox = Math.round(e.x / PX), oy = Math.round(e.y / PX); c.drawImage(cv, (ox - n / 2) * PX, (oy - n / 2) * PX, n * PX, n * PX);
+  const n = cv.width, ox = Math.round(e.x / PX), oy = Math.round(e.y / PX); c.drawImage(cv, (ox - n / 2) * PX + shake, (oy - n / 2) * PX, n * PX, n * PX);
   c.globalAlpha = 1;
   const r = e.r;
   if ((e.elite || md.arch === 'tank' || md.arch === 'rich' || md.arch === 'summoner') && e.hp < e.maxHp && !e.burrow) { c.fillStyle = '#181425'; c.fillRect(e.x - r - 3, e.y - r - 18, r * 2 + 6, 9); c.fillStyle = e.elite ? e.eliteCol : '#e43b44'; c.fillRect(e.x - r, e.y - r - 15, (r * 2) * Math.max(0, e.hp / e.maxHp), 3); }
   if (e.stolen) drawIcon('bag', e.x + r * 0.9, e.y - r * 0.6, 8, '#feae34');
 }
+function heroScreen(x, y, scale, L, stage, moving, face) { const c = ctx, sm = c.imageSmoothingEnabled; c.save(); c.imageSmoothingEnabled = false; c.translate(x, y); c.scale(scale, scale); drawHero(0, 0, { L, stage, moving, animT: T, face, aimX: face, aimY: 0, shooting: false, accent: '#2ce8f5' }); c.restore(); c.imageSmoothingEnabled = sm; }
 function pipRadius() { return (19 *(1 + G.stage * 0.05) + Math.min(6, (P.looks.big || 0) * 1.5)) * P.st.bodyScale; }
 function drawPlayer() {
   const c = ctx, s = P.st;
   if (s.godAura) { const r = 72 * (G.syn.seraph ? 1.6 : 1); c.globalCompositeOperation = 'lighter'; glow(P.x, P.y, r * 1.2, '#fff3b0', 0.3 + 0.05 * Math.sin(T * 5)); c.globalCompositeOperation = 'source-over'; }
-  for (const cl of clones) { c.globalAlpha = 0.7; pxSprite(cl.x, cl.y, 80, () => drawPip(cl.x, cl.y, 12, P.looks, G.stage, T + cl.a, P.aimX, P.aimY, {})); c.globalAlpha = 1; }
+  for (const cl of clones) drawHero(cl.x, cl.y, { L: P.looks, stage: G.stage, moving: true, animT: T + cl.a, face: Math.cos(cl.a) > 0 ? -1 : 1, aimX: 1, aimY: 0, shooting: false, accent: '#63e6be', alpha: 0.6 });
   const R = pipRadius();
   // dust puffs while running
   if (P.moving && Math.random() < 0.25) part(P.x + rand(-6, 6), P.y + R, '#c0cbdc', 1, 25, 4, 0.35);
@@ -138,7 +138,7 @@ function drawPlayer() {
     c.strokeStyle = '#63c74d'; c.lineWidth = 3; c.beginPath(); c.ellipse(P.x, P.y + R * 1.15, R * 1.05, R * 0.38, 0, 0, TAU); c.stroke();
     const AU = [['aura_fire', '#f77622'], ['aura_ice', '#2ce8f5'], ['aura_poison', '#63c74d'], ['aura_elec', '#fee761'], ['aura_dark', '#7a48c8'], ['aura_holy', '#fff3b0']]; let ai = 0;
     c.globalCompositeOperation = 'lighter'; for (const [k, col] of AU) if (P.looks[k]) { glow(P.x, P.y, R * (2.4 + 0.3 * ai) + Math.sin(T * 4 + ai) * 3, col, 0.5); ai++; } if (P.looks.halo || G.stage >= 5) glow(P.x, P.y - R * 2, R * 1.2, '#fee761', 0.4); c.globalCompositeOperation = 'source-over';
-    pxSprite(P.x, P.y - R * 0.6, R * 7, () => drawPip(P.x, P.y, R, P.looks, G.stage, T, P.aimX, P.aimY, { moving: P.moving, active: P.active, shooting: P.shooting, rage: P.rage > 0 }));
+    drawHero(P.x, P.y, { L: P.looks, stage: G.stage, moving: P.moving, animT: P.animT, face: P.face, aimX: P.aimX, aimY: P.aimY, shooting: P.shooting, recoil: P.recoil, accent: P.tearCol, flash: P.inv > 1.2 * P.st.invMult });
   }
   if (P.shield > 0) { c.strokeStyle = Math.floor(T * 4) % 2 ? '#2ce8f5' : '#0099db'; c.lineWidth = 3; c.beginPath(); c.arc(P.x, P.y, R * 1.6, 0, TAU); c.stroke(); }
   if (P.rage > 0) { c.strokeStyle = '#ff0044'; c.lineWidth = 3; c.beginPath(); c.arc(P.x, P.y, R * 1.8 + Math.sin(T * 20) * 3, 0, TAU); c.stroke(); }
@@ -336,7 +336,7 @@ function drawMenu(dt) {
   const by = Math.round(Math.sin(T * 2) * 2) * 3, cx = W / 2;
   txt('PIP', cx, 104 + by, 120, '#9be37a'); txt('ENDLESS BLOOM', cx, 178, 38, '#ff9ec7');
   txt('Roguelike • Bullet hell • Survie infinie', cx, 214, 15, '#ead4aa');
-  pxDraw(cx - 190, 340, 150, () => drawPip(0, 0, 40, MENU.looks, MENU.stage, T, Math.cos(T), Math.sin(T) * 0.5, { active: MENU.active, moving: true }));
+  heroScreen(cx - 190, 330, 2, MENU.looks, MENU.stage, true, Math.cos(T * 0.7) > 0 ? 1 : -1);
   txt(STAGES[MENU.stage][1], cx - 190, 426, 14, '#9be37a');
   button('▶  COMMENCER', cx - 30, 282, 310, 64, newGame, '#63c74d');
   button('?  COMMENT JOUER', cx - 30, 364, 310, 54, () => { G.state = 'howto'; }, '#0099db');
@@ -420,7 +420,7 @@ function drawPause() {
 function drawOver() {
   const c = ctx, a = Math.min(1, G.overT * 2); c.fillStyle = `rgba(40,8,20,${0.85 * a})`; c.fillRect(0, 0, W, H); if (a < 1) return;
   txt('PIP S\'EST FANÉ...', W / 2, 78, 52, '#e43b44');
-  pxDraw(W / 2, 185, 150, () => drawPip(0, 0, 38, P.looks, G.stage, T, 0, 0.4, { sad: true }));
+  heroScreen(W / 2, 175, 2, P.looks, G.stage, false, 1);
   const rows = [['Round atteint', G.round], ['Score', G.score], ['Ennemis tués', G.kills], ['Boss vaincus', G.bossesKilled], ['Temps', fmtTime(G.time)], ['Objets', P.itemCount], ['Forme finale', STAGES[G.stage][1]]];
   rows.forEach(([k, v], i) => { const y = 272 + i * 25; txt(k, W / 2 - 20, y, 16, '#8b9bb4', 'right'); txt(String(v), W / 2 + 20, y, 16, '#fff', 'left'); });
   txt(G.newBest ? '★ NOUVEAU RECORD! ★' : 'Record: ' + BEST.score + ' pts • round ' + BEST.round, W / 2, 460, 16, G.newBest ? '#fee761' : '#8b9bb4');

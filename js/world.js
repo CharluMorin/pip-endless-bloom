@@ -51,11 +51,11 @@ function genMap(biome, special) {
   for (let i = 0; i < 1600; i++) { const p = { x: rand(0, w), y: rand(0, h) }; if (hitObs(p.x, p.y, 4)) continue; M.decor.push({ x: p.x, y: p.y, t: pick(B.decor), v: randi(0, 2), ph: rand(0, TAU) }); }
   if (['mushroom', 'crystal', 'void', 'volcano'].includes(B.id)) for (let i = 0; i < 160; i++) M.decor.push({ x: rand(0, w), y: rand(0, h), t: B.id === 'volcano' ? 'ember' : B.id === 'void' ? 'star' : 'glowdot', v: 0, ph: rand(0, TAU) });
   M.decor.sort((a, b) => a.y - b.y);
-  biomePalette(B); if (typeof monFrames !== 'undefined') monFrames.clear(); M.pattern = makeGroundPattern(B);
+  biomePalette(B); if (typeof monFrames !== 'undefined') monFrames.clear(); if (typeof obsPx !== 'undefined') obsPx.clear(); M.pattern = makeGroundPattern(B);
   // macro layer at art resolution (1 px = PX units): ground patches, pixel ponds with shores, a worn path
   const Q = PX, mc = mkCanvas(w / Q, h / Q), g = mc.getContext('2d'); g.imageSmoothingEnabled = false;
   const stone = STONE_BIOMES.includes(B.id);
-  for (let i = 0; i < (stone ? 30 : 110); i++) { g.fillStyle = Math.random() < 0.5 ? rgba(B.dark, stone ? 0.25 : 0.35) : rgba(B.g[2], 0.5); g.beginPath(); g.ellipse(rand(0, w / Q), rand(0, h / Q), rand(10, 60), rand(6, 34), 0, 0, TAU); g.fill(); }
+  for (let i = 0; i < 0; i++) { g.fillStyle = Math.random() < 0.5 ? rgba(B.dark, stone ? 0.25 : 0.35) : rgba(B.g[2], 0.5); g.beginPath(); g.ellipse(rand(0, w / Q), rand(0, h / Q), rand(10, 60), rand(6, 34), 0, 0, TAU); g.fill(); }
   g.strokeStyle = rgba(B.dark, 0.45); g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(M.spawn.x / Q, M.spawn.y / Q); const mx = (M.spawn.x + M.altar.x) / (2 * Q) + rand(-120, 120), my = (M.spawn.y + M.altar.y) / (2 * Q) + rand(-120, 120); g.quadraticCurveTo(mx, my, M.altar.x / Q, M.altar.y / Q); g.stroke();
   for (const p of M.pools) {
     const x = p.x / Q, y = p.y / Q, rx = p.rx / Q, ry = p.ry / Q;

@@ -8,9 +8,9 @@ let BEST = { score: 0, round: 0 }; try { const b = JSON.parse(load('pip_best2') 
 function newPlayer() {
   return {
     x: 0, y: 0, r: 12, vx: 0, vy: 0, lives: 4, maxLives: 4, inv: 0, shield: 0, shieldMax: 0, fireCd: 0, aimX: 0, aimY: 1, shooting: false, shotCount: 0, rage: 0,
-    dash: 0, dashX: 0, dashY: 0, dashId: 0, active: null, activeCd: 0, activeMax: 1, items: {}, order: [], looks: {}, itemCount: 0, trailT: 0, moving: false, tearCol: '#c0f5a0', mvx: 0, mvy: 0,
+    dash: 0, dashX: 0, dashY: 0, dashId: 0, active: null, activeCd: 0, activeMax: 1, items: {}, order: [], looks: {}, itemCount: 0, trailT: 0, moving: false, tearCol: '#c0f5a0', mvx: 0, mvy: 0, face: 1, animT: 0, recoil: 0,
     st: {
-      dmg: 3.5, dmgMul: 1, fireRate: 2.7, shotSpeed: 440, range: 380, speed: 215, shots: 1, pierce: 0, bounce: 0, homing: 0, bsize: 5.5, crit: 0.05, critMult: 2, knock: 70,
+      dmg: 4, dmgMul: 1, fireRate: 3, shotSpeed: 440, range: 380, speed: 215, shots: 1, pierce: 0, bounce: 0, homing: 0, bsize: 5.5, crit: 0.05, critMult: 2, knock: 70,
       burn: 0, slow: 0, poison: 0, plague: 0, chain: 0, chainN: 2, explode: 0, split: 0, lifesteal: 0, luck: 0, magnet: 60, dodge: 0, cdr: 0, rear: 0, side: 0, boomer: 0, wavy: 0,
       thorns: 0, orbitals: 0, bshield: 0, enemySlow: 0, revive: 0, mirror: 0, brim: 0, nova: 0, blackhole: 0, godAura: 0, berserk: 0, toxicSpread: 0, iceShatter: 0, fireTrail: 0,
       interest: 0, goldMult: 1, dowsing: 0, coinTears: 0, discount: 1, bounty: 0, goldGun: 0, goldPlate: 0, jackpot: 0, midas: 0,
@@ -31,9 +31,9 @@ function toMenu() { G = { state: 'menu' }; menuInit(); }
 /* ---------- difficulty ---------- */
 // difficulty ramps gently: round 1 stays easy, then grows each round and with time spent on a map
 const diff = () => 1 + (G.round - 1) * 0.7 + (G.round - 1) ** 2 * 0.02 + G.roundTime / 60 * 0.18 + G.time / 60 * 0.03;
-const hpMult = D => 0.8 + 0.28 * (D - 1) + 0.03 * (D - 1) ** 2;
+const hpMult = D => 0.6 + 0.26 * (D - 1) + 0.028 * (D - 1) ** 2;
 const spdMult = D => Math.min(1.5, 0.82 + 0.045 * (D - 1));
-const bspd = () => Math.min(320, 115 + diff() * 13);
+const bspd = () => Math.min(310, 100 + diff() * 13);
 // money and prices both grow progressively (prices slightly faster)
 const goldScale = () => 1 + 0.2 * (G.round - 1) + 0.015 * (G.round - 1) ** 2;
 const costMult = () => (1 + 0.28 * (G.round - 1) + 0.025 * (G.round - 1) ** 2) * P.st.discount * (G.special === 'treasure' ? 0.6 : G.special === 'darkness' ? 0.7 : 1);
@@ -183,7 +183,7 @@ function playerFire() {
   P.shotCount++;
   if (s.nova && P.shotCount % 8 === 0) for (let i = 0; i < 16; i++) spawnTear(P.x, P.y, i / 16 * TAU, d * (0.6 + 0.4 * s.nova), false);
   if (s.petal && P.shotCount % 5 === 0) for (let i = 0; i < 6 * s.petal; i++) spawnTear(P.x, P.y, base + i / (6 * s.petal) * TAU + T, d * 0.8, false);
-  sfx(s.brim ? 'zap' : 'shoot');
+  sfx(s.brim ? 'zap' : 'shoot'); P.recoil = 6;
 }
 
 function hitEnemy(e, dmg, kx, ky, o) {
@@ -264,13 +264,13 @@ function makeEnemy(type, x, y, elite, small) {
 }
 function makeBoss(def, x, y, scale) {
   const D = diff();
-  const e = { type: 'boss', kind: def.kind, def, name: def.name, x, y, r: def.r, hp: def.hp * hpMult(D) * scale * (0.7 + 0.15 * (G.round - 1)), spd: 75 * spdMult(D), col: def.col, boss: true, arch: 'boss', t: 0, st: 0, timer: 2, timer2: 4, kx: 0, ky: 0, flash: 0, burn: 0, burnD: 0, pois: 0, poisD: 0, slowT: 0, orbCd: 0, ang: 0, vx: 0, vy: 0, dead: false, dashHit: -1, ph: 0 };
+  const e = { type: 'boss', kind: def.kind, def, name: def.name, x, y, r: def.r, hp: def.hp * hpMult(D) * scale * (0.55 + 0.15 * (G.round - 1)), spd: 75 * spdMult(D), col: def.col, boss: true, arch: 'boss', t: 0, st: 0, timer: 2, timer2: 4, kx: 0, ky: 0, flash: 0, burn: 0, burnD: 0, pois: 0, poisD: 0, slowT: 0, orbCd: 0, ang: 0, vx: 0, vy: 0, dead: false, dashHit: -1, ph: 0 };
   e.maxHp = e.hp;
   if (def.kind === 'wyrm') { e.segs = []; for (let k = 0; k < 11; k++) e.segs.push({ x, y: y + k * 20 }); }
   enemies.push(e); G.bosses.push(e); G.shake = 16; sfx('boss'); return e;
 }
 function wakeMimic(e) { e.dormant = false; text(e.x, e.y - 30, 'MIMIQUE!', '#ff6b6b', 16); sfx('hurt'); G.shake = 8; }
-function pickType() { const B = MAP.biome, D = diff(); const ws = [10, 7, 6, 2.5 + D * 0.5]; let t = ws.reduce((a, b) => a + b), r = Math.random() * t; for (let i = 0; i < 4; i++) { r -= ws[i]; if (r <= 0) return B.mon[i]; } return B.mon[0]; }
+function pickType() { const B = MAP.biome, D = diff(); const ws = [10, 7, D < 2 ? 3 : 6, 1.5 + D * 0.5]; let t = ws.reduce((a, b) => a + b), r = Math.random() * t; for (let i = 0; i < 4; i++) { r -= ws[i]; if (r <= 0) return B.mon[i]; } return B.mon[0]; }
 function spawnPosAround(minD = 540, maxD = 780) {
   for (let i = 0; i < 20; i++) { const a = rand(0, TAU), dd = rand(minD, maxD), p = { x: P.x + Math.cos(a) * dd, y: P.y + Math.sin(a) * dd }; if (p.x < 60 || p.y < 60 || p.x > MAP.w - 60 || p.y > MAP.h - 60) continue; if (hitObs(p.x, p.y, 24)) continue; return p; }
   return null;
@@ -283,14 +283,14 @@ function updDirector(dt) {
   if (G.phase === 'cleared') return;
   const D = diff(), sp = G.special;
   G.spawnT -= dt;
-  let interval = 2.9 / (1 + 0.15 * D) / P.st.spawnMult; if (sp === 'horde') interval /= 2.5; if (G.phase === 'boss') interval *= 0.65;
-  const cap = Math.min(100, (9 + D * 3.6) * (sp === 'horde' ? 1.8 : 1));
+  let interval = 3.6 / (1 + 0.16 * D) / P.st.spawnMult; if (sp === 'horde') interval /= 2.5; if (G.phase === 'boss') interval *= 0.65;
+  const cap = Math.min(100, (6 + D * 3.4) * (sp === 'horde' ? 1.8 : 1));
   if (G.spawnT <= 0) {
     G.spawnT = interval * rand(0.7, 1.3);
     if (enemies.length + spawns.length < cap) {
       const pos = spawnPosAround(); if (pos) {
         const n = 1 + Math.floor(Math.random() * (0.6 + D * 0.28)), type = Math.random() < 0.6 ? pickType() : null;
-        for (let k = 0; k < n; k++) { const el = Math.random() < clamp((D - 3) * 0.03, 0, 0.3) + (sp === 'bloodmoon' ? 0.35 : 0); const p = freeSpot(pos.x + rand(-50, 50), pos.y + rand(-50, 50), 20); spawns.push({ x: p.x, y: p.y, t: 0.9, type: type || pickType(), elite: el }); }
+        for (let k = 0; k < n; k++) { const el = Math.random() < clamp((D - 3) * 0.03, 0, 0.3) + (sp === 'bloodmoon' ? 0.35 : 0); const p = freeSpot(pos.x + rand(-50, 50), pos.y + rand(-50, 50), 20); spawns.push({ x: p.x, y: p.y, t: 1.2, type: type || pickType(), elite: el }); }
       }
     }
   }
@@ -392,7 +392,7 @@ function updEnemies(dt) {
       case 'chase': vx = ux * e.spd; vy = uy * e.spd; break;
       case 'swarm': { const w = Math.sin(e.t * 6 + e.ph) * 0.6; vx = (ux - uy * w) * e.spd; vy = (uy + ux * w) * e.spd; break; }
       case 'shooter': { const f = d < 190 ? -1 : d > 290 ? 1 : 0, sd = Math.sin(e.t * 0.8 + e.ph) > 0 ? 1 : -1; vx = (ux * f - uy * sd * 0.6) * e.spd; vy = (uy * f + ux * sd * 0.6) * e.spd; e.timer -= dt * sl;
-        if (e.timer <= 0 && d < 600) { e.timer = rand(1.8, 2.6) * (D < 2.5 ? 1.5 : 1) / (e.elite ? 1.4 : 1); const n = (D > 5 ? 3 : 1) + (e.elite ? 2 : 0); fan(e.x, e.y, ang, n, 0.22, bspd(), 5, md.bc); } break; }
+        if (e.timer <= 0 && d < 600) { e.timer = rand(1.8, 2.6) * (D < 2.5 ? 1.9 : D < 4 ? 1.4 : 1) / (e.elite ? 1.4 : 1); const n = (D > 5 ? 3 : 1) + (e.elite ? 2 : 0); fan(e.x, e.y, ang, n, 0.22, bspd(), 5, md.bc); } break; }
       case 'tank': vx = ux * e.spd; vy = uy * e.spd; e.timer -= dt * sl; if (D > 3 && e.timer <= 0 && d < 600) { e.timer = 4; ring(e.x, e.y, 8 + (e.elite ? 6 : 0) + Math.floor(D / 3), rand(0, TAU), bspd() * 0.65, 6, md.bc); } break;
       case 'splitter': vx = ux * e.spd; vy = uy * e.spd; break;
       case 'dasher': e.timer -= dt * sl;
@@ -445,12 +445,13 @@ function updPlayer(dt) {
     for (const e of enemies) if (!e.dead && !e.burrow && e.dashHit !== P.dashId && d2(e, P) < (e.r + P.r + 8) ** 2) { e.dashHit = P.dashId; hitEnemy(e, effDmg() * 4, P.dashX, P.dashY, {}); }
   } else { const k = Math.min(1, dt * 12); P.vx = lerp(P.vx, mx * s.speed, k); P.vy = lerp(P.vy, my * s.speed, k); }
   P.x += P.vx * dt; P.y += P.vy * dt; pushOut(P, P.r * s.bodyScale);
-  P.moving = ml > 0;
+  P.moving = ml > 0; if (P.moving) P.animT += dt * (0.6 + 0.4 * s.speed / 215); P.recoil = Math.max(0, P.recoil - dt * 60);
+  if (P.shooting && Math.abs(P.aimX) > 0.2) P.face = Math.sign(P.aimX); else if (!P.shooting && Math.abs(mx) > 0.1) P.face = Math.sign(mx);
   P.inv -= dt; P.fireCd -= dt; P.rage -= dt; if (P.activeCd > 0) P.activeCd -= dt;
   if (P.shooting && P.fireCd <= 0) { playerFire(); P.fireCd = fireDelay(); }
   if (s.fireTrail && P.moving) { P.trailT -= dt; if (P.trailT <= 0 && zones.length < 90) { P.trailT = 0.12; zones.push({ x: P.x, y: P.y + 6, r: 16, t: 1.6, max: 1.6, type: 'fire' }); } }
   const hr = P.r * s.bodyScale;
-  for (const e of enemies) { if (e.dead || e.burrow || e.dormant || e.arch === 'thief') continue; for (const c of hitCircles(e)) if (d2(c, P) < (c.r + hr * 0.6) ** 2) { hurt(); if (G.state !== 'play') return; break; } }
+  for (const e of enemies) { if (e.dead || e.burrow || e.dormant || e.arch === 'thief') continue; for (const c of hitCircles(e)) if (d2(c, P) < (c.r + hr * 0.5) ** 2) { hurt(); if (G.state !== 'play') return; break; } }
   // key
   const k = MAP.key; if (!k.taken && d2(k, P) < 34 * 34) { k.taken = true; G.hasKey = true; G.keysFound++; sfx('key'); G.bq.unshift({ title: 'CLÉ SECRÈTE TROUVÉE!', sub: 'Boutique secrète débloquée', desc: 'Elle s\'ouvrira après le boss de ce round', col: '#e599f7' }); part(k.x, k.y, '#e599f7', 40, 260, 5, 1); }
   // discover chests near
@@ -582,7 +583,7 @@ function updEbul(dt) {
     if (!frozen) { b.x += b.vx * dt * ES; b.y += b.vy * dt * ES; b.life -= dt; }
     if (b.life <= 0 || b.x < 0 || b.y < 0 || b.x > MAP.w || b.y > MAP.h) { ebul.splice(i, 1); continue; }
     if (hitObs(b.x, b.y, b.r * 0.5)) { part(b.x, b.y, b.col, 2, 50, 2, 0.3); ebul.splice(i, 1); continue; }
-    if (P.inv <= 0 && P.dash <= 0 && (b.x - P.x) ** 2 + (b.y - P.y) ** 2 < (b.r + hr * 0.55) ** 2) { ebul.splice(i, 1); hurt(); if (G.state !== 'play') return; }
+    if (P.inv <= 0 && P.dash <= 0 && (b.x - P.x) ** 2 + (b.y - P.y) ** 2 < (b.r * 0.85 + hr * 0.45) ** 2) { ebul.splice(i, 1); hurt(); if (G.state !== 'play') return; }
   }
 }
 function orbPositions() { const s = P.st, res = []; for (let i = 0; i < s.orbitals; i++) { const a = T * 2.2 + i / s.orbitals * TAU; res.push({ x: P.x + Math.cos(a) * 50, y: P.y + Math.sin(a) * 50, r: 9, kind: 'moon' }); } for (let i = 0; i < s.bshield; i++) { const a = -T * 3 + i / s.bshield * TAU; res.push({ x: P.x + Math.cos(a) * 32, y: P.y + Math.sin(a) * 32, r: 7, kind: 'ward' }); } return res; }
