@@ -440,6 +440,25 @@ function bakeObs(type, variant) {
     case 'gearpile': shadow(); for (const [x, y, rr2] of [[-R * 0.4, -R * 0.3, R * 0.55], [R * 0.45, -R * 0.4, R * 0.45], [0, -R * 0.9, R * 0.5]]) { c.save(); c.translate(x, y); c.rotate(variant + x); const g = c.createRadialGradient(-5, -5, 1, 0, 0, rr2); g.addColorStop(0, '#ffd8a8'); g.addColorStop(1, '#a0522d'); c.fillStyle = g; c.beginPath(); for (let k = 0; k < 20; k++) { const a = k / 20 * TAU, q = k % 2 ? rr2 * 0.8 : rr2; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#2c231a'; c.beginPath(); c.arc(0, 0, rr2 * 0.3, 0, TAU); c.fill(); c.restore(); } break;
     case 'pipe': shadow(1.1, 0.35); { const g = c.createLinearGradient(0, -R * 0.9, 0, 0); g.addColorStop(0, '#99e9f2'); g.addColorStop(0.5, '#2f6f6f'); g.addColorStop(1, '#123'); c.fillStyle = g; rr(c, -R * 1.1, -R * 0.9, R * 2.2, R * 0.9, R * 0.3); c.fill(); c.stroke(); c.fillStyle = '#495057'; c.fillRect(-R * 0.8, -R * 1.0, R * 0.25, R * 1.1); c.fillRect(R * 0.55, -R * 1.0, R * 0.25, R * 1.1); } break;
     case 'monolith': shadow(0.7, 0.3); { const g = c.createLinearGradient(-R * 0.4, 0, R * 0.4, 0); g.addColorStop(0, '#2b1d4a'); g.addColorStop(1, '#05030c'); c.fillStyle = g; poly(c, [-R * 0.45, R * 0.2, -R * 0.35, -R * 1.9, R * 0.35, -R * 2.0, R * 0.45, R * 0.2]); c.fill(); c.stroke(); c.strokeStyle = '#e599f7'; c.lineWidth = 2; c.beginPath(); c.moveTo(-R * 0.15, -R * 1.5); c.lineTo(R * 0.15, -R * 1.2); c.lineTo(-R * 0.1, -R * 0.9); c.lineTo(R * 0.1, -R * 0.5); c.stroke(); } break;
+    case 'crate': { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(-R + 6, R * 0.3, R * 2, R * 0.35);
+      const g = c.createLinearGradient(0, -R * 1.5, 0, -R * 0.3); g.addColorStop(0, '#e4a672'); g.addColorStop(1, '#c28569'); c.fillStyle = g; c.fillRect(-R, -R * 1.5, R * 2, R * 1.25); c.strokeRect(-R, -R * 1.5, R * 2, R * 1.25);
+      c.fillStyle = '#8a5a2b'; c.fillRect(-R, -R * 0.25, R * 2, R * 0.6); c.strokeRect(-R, -R * 0.25, R * 2, R * 0.6);
+      c.strokeStyle = '#733e39'; c.lineWidth = 5; c.beginPath(); c.moveTo(-R + 6, -R * 1.5 + 6); c.lineTo(R - 6, -R * 0.25 - 6); c.moveTo(-R + 6, -R * 0.9); c.lineTo(R - 6, -R * 0.9); c.stroke();
+      c.strokeStyle = ol; c.lineWidth = 5; c.strokeRect(-R, -R * 1.5, R * 2, R * 1.85); break; }
+    case 'torch': { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(4, R * 0.3, R * 0.6, R * 0.2, 0, 0, TAU); c.fill();
+      const g = c.createLinearGradient(-R * 0.35, 0, R * 0.35, 0); g.addColorStop(0, '#c28569'); g.addColorStop(1, '#733e39'); c.fillStyle = g; c.fillRect(-R * 0.32, -R * 1.2, R * 0.64, R * 1.45); c.strokeRect(-R * 0.32, -R * 1.2, R * 0.64, R * 1.45);
+      c.fillStyle = '#8a5a2b'; c.fillRect(-R * 0.5, -R * 1.45, R, R * 0.32); c.strokeRect(-R * 0.5, -R * 1.45, R, R * 0.32);
+      c.fillStyle = '#3e2731'; c.fillRect(-R * 0.32, -R * 0.6, R * 0.64, R * 0.12); break; }
+    case 'block': { const bc = BLOCK_COL[variant] || ['#62626c', '#45454f', 'brick'], top = bc[0], front = bc[1], kind = bc[2];
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(-R, R * 0.35, R * 2, R * 0.3);
+      c.fillStyle = front; c.fillRect(-R, -R * 0.25, R * 2, R * 0.6);
+      c.fillStyle = shade(front, -0.2); c.fillRect(-R, R * 0.2, R * 2, R * 0.15);
+      c.fillStyle = top; c.fillRect(-R, -R * 1.65, R * 2, R * 1.42);
+      if (kind === 'hedge') { for (const [x, y] of [[-0.55, -1.25], [0.05, -1.35], [0.55, -1.1], [-0.3, -0.7], [0.4, -0.6], [-0.75, -0.55]]) { c.fillStyle = shade(top, 0.18); c.beginPath(); c.arc(x * R, y * R, R * 0.28, 0, TAU); c.fill(); c.fillStyle = shade(top, -0.12); c.beginPath(); c.arc(x * R + 4, y * R + 5, R * 0.14, 0, TAU); c.fill(); } }
+      else if (kind === 'ice') { c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-R * 0.7, -R * 1.45, R * 0.5, 6); c.fillRect(-R * 0.1, -R * 1.0, R * 0.7, 5); }
+      else if (kind === 'metal') { c.fillStyle = shade(top, 0.2); c.fillRect(-R, -R * 1.65, R * 2, 6); c.fillStyle = '#c0cbdc'; for (const [x, y] of [[-0.75, -1.45], [0.75, -1.45], [-0.75, -0.45], [0.75, -0.45]]) { c.beginPath(); c.arc(x * R, y * R, 4, 0, TAU); c.fill(); } }
+      else { c.strokeStyle = shade(top, -0.2); c.lineWidth = 4; c.beginPath(); c.moveTo(-R, -R * 0.95); c.lineTo(R, -R * 0.95); c.moveTo(0, -R * 1.65); c.lineTo(0, -R * 0.95); c.moveTo(-R * 0.5, -R * 0.95); c.lineTo(-R * 0.5, -R * 0.25); c.moveTo(R * 0.5, -R * 0.95); c.lineTo(R * 0.5, -R * 0.25); c.stroke(); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-R, -R * 1.65, R * 2, 5); }
+      c.strokeStyle = ol; c.lineWidth = 5; c.strokeRect(-R, -R * 1.65, R * 2, R * 2); break; }
     default: blobRock('#868e96', '#343a40');
   }
   obsCache[key] = cv; return cv;
@@ -476,28 +495,25 @@ const DECOR_GLOW = { glowdot: 1, sparkle: 1, ember: 1, star: 1 };
 /* ---------- pixel ground tiles & walls per biome (1 canvas pixel = 1 art pixel) ---------- */
 const STONE_BIOMES = ['crystal', 'graveyard', 'clockwork', 'void', 'volcano'];
 function makeGroundPattern(B) {
+  // 16x16 tiles in a soft checkerboard; a few cracked / darker tiles; biome specks on top
   const S = 128, cv = mkCanvas(S, S), c = cv.getContext('2d'), px = (x, y, col) => { c.fillStyle = col; c.fillRect(((x % S) + S) % S, ((y % S) + S) % S, 1, 1); };
-  if (STONE_BIOMES.includes(B.id)) {
-    for (let ty = 0; ty < S; ty += 16) for (let tx = 0; tx < S; tx += 16) {
-      const base = pick(B.g); c.fillStyle = base; c.fillRect(tx, ty, 16, 16);
-      c.fillStyle = shade(base, 0.12); c.fillRect(tx, ty, 16, 1); c.fillRect(tx, ty, 1, 16);
-      c.fillStyle = B.dark; c.fillRect(tx, ty + 15, 16, 1); c.fillRect(tx + 15, ty, 1, 16);
-      for (let k = 0; k < 6; k++) px(tx + randi(2, 13), ty + randi(2, 13), shade(base, Math.random() < 0.5 ? -0.12 : 0.08));
-      if (Math.random() < 0.3) { let x = tx + randi(3, 12), y = ty + randi(3, 12); for (let k = 0; k < 5; k++) { px(x, y, B.dark); x += randi(-1, 1); y += 1; } }
-      if (B.id === 'volcano' && Math.random() < 0.15) { let x = tx + randi(2, 13), y = ty + randi(2, 6); for (let k = 0; k < 6; k++) { px(x, y, '#f77622'); x += randi(-1, 1); y++; } }
-      if (B.id === 'void' && Math.random() < 0.3) px(tx + randi(2, 13), ty + randi(2, 13), '#d6b8ff');
-      if (B.id === 'crystal' && Math.random() < 0.2) px(tx + randi(2, 13), ty + randi(2, 13), '#a884f3');
-    }
-  } else {
-    c.fillStyle = B.g[0]; c.fillRect(0, 0, S, S);
-    for (let k = 0; k < 90; k++) { const x = randi(0, S), y = randi(0, S), col = k % 2 ? B.g[1] : B.g[2], r = randi(2, 6); for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) if (xx * xx + yy * yy * 1.6 <= r * r) px(x + xx, y + yy, col); }
-    for (let k = 0; k < 260; k++) px(randi(0, S), randi(0, S), shade(B.g[0], Math.random() < 0.5 ? -0.15 : 0.1));
-    if (B.id === 'meadow' || B.id === 'swamp' || B.id === 'mushroom') for (let k = 0; k < 70; k++) { const x = randi(0, S), y = randi(0, S), col = shade(B.g[2], 0.2); px(x, y, col); px(x - 1, y - 1, col); px(x + 1, y - 1, col); px(x, y + 1, shade(B.g[0], -0.2)); }
-    if (B.id === 'desert') for (let k = 0; k < 40; k++) { const x = randi(0, S), y = randi(0, S); for (let j = 0; j < 4; j++) px(x + j, y + (j > 1 ? 1 : 0), shade(B.g[0], -0.1)); }
-    if (B.id === 'tundra') for (let k = 0; k < 30; k++) px(randi(0, S), randi(0, S), '#ffffff');
+  const a = B.g[0], b = shade(B.g[0], STONE_BIOMES.includes(B.id) ? -0.12 : -0.08);
+  for (let ty = 0; ty < S; ty += 16) for (let tx = 0; tx < S; tx += 16) {
+    let base = ((tx + ty) / 16) % 2 ? b : a; if (Math.random() < 0.12) base = shade(base, -0.1); if (Math.random() < 0.08) base = B.g[2];
+    c.fillStyle = base; c.fillRect(tx, ty, 16, 16);
+    c.fillStyle = shade(base, 0.07); c.fillRect(tx, ty, 16, 1);
+    c.fillStyle = shade(base, -0.1); c.fillRect(tx, ty + 15, 16, 1);
+    for (let k = 0; k < 4; k++) px(tx + randi(1, 14), ty + randi(1, 14), shade(base, Math.random() < 0.5 ? -0.08 : 0.06));
+    if (Math.random() < 0.12) { let x = tx + randi(3, 12), y = ty + randi(2, 8); for (let k = 0; k < 5; k++) { px(x, y, shade(base, -0.22)); x += randi(-1, 1); y++; } }
+    if ((B.id === 'meadow' || B.id === 'swamp' || B.id === 'mushroom') && Math.random() < 0.3) { const x = tx + randi(3, 12), y = ty + randi(4, 12), col = shade(B.g[2], 0.25); px(x, y, col); px(x - 1, y - 1, col); px(x + 1, y - 1, col); }
+    if (B.id === 'tundra' && Math.random() < 0.3) px(tx + randi(1, 14), ty + randi(1, 14), '#ffffff');
+    if (B.id === 'void' && Math.random() < 0.3) px(tx + randi(1, 14), ty + randi(1, 14), '#d6b8ff');
+    if (B.id === 'volcano' && Math.random() < 0.12) { let x = tx + randi(2, 13), y = ty + randi(2, 6); for (let k = 0; k < 5; k++) { px(x, y, '#f77622'); x += randi(-1, 1); y++; } }
+    if (B.id === 'crystal' && Math.random() < 0.2) px(tx + randi(2, 13), ty + randi(2, 13), '#a884f3');
   }
   const pat = ctx.createPattern(cv, 'repeat'); pat.setTransform(new DOMMatrix([PX, 0, 0, PX, 0, 0])); return pat;
 }
+const BLOCK_COL = { meadow: ['#3e8948', '#265c42', 'hedge'], mushroom: ['#7a48c8', '#4b2f7a', 'hedge'], desert: ['#e4a672', '#b86f50', 'brick'], tundra: ['#c0cbdc', '#8b9bb4', 'ice'], swamp: ['#3e8948', '#193c3e', 'hedge'], crystal: ['#5a6988', '#3a4466', 'brick'], volcano: ['#45454f', '#2f2f38', 'brick'], graveyard: ['#62626c', '#45454f', 'brick'], clockwork: ['#b86f50', '#733e39', 'metal'], void: ['#4b2f7a', '#2d1f4a', 'brick'] };
 function makeWallPattern(B) {
   const cv = mkCanvas(32, 16), c = cv.getContext('2d'), base = shade(B.dark, 0.15);
   c.fillStyle = shade(B.dark, -0.35); c.fillRect(0, 0, 32, 16);

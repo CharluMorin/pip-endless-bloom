@@ -7,7 +7,7 @@ let BEST = { score: 0, round: 0 }; try { const b = JSON.parse(load('pip_best2') 
 
 function newPlayer() {
   return {
-    x: 0, y: 0, r: 12, vx: 0, vy: 0, lives: 3, maxLives: 3, inv: 0, shield: 0, shieldMax: 0, fireCd: 0, aimX: 0, aimY: 1, shooting: false, shotCount: 0, rage: 0,
+    x: 0, y: 0, r: 12, vx: 0, vy: 0, lives: 4, maxLives: 4, inv: 0, shield: 0, shieldMax: 0, fireCd: 0, aimX: 0, aimY: 1, shooting: false, shotCount: 0, rage: 0,
     dash: 0, dashX: 0, dashY: 0, dashId: 0, active: null, activeCd: 0, activeMax: 1, items: {}, order: [], looks: {}, itemCount: 0, trailT: 0, moving: false, tearCol: '#c0f5a0', mvx: 0, mvy: 0,
     st: {
       dmg: 3.5, dmgMul: 1, fireRate: 2.7, shotSpeed: 440, range: 380, speed: 215, shots: 1, pierce: 0, bounce: 0, homing: 0, bsize: 5.5, crit: 0.05, critMult: 2, knock: 70,
@@ -29,20 +29,22 @@ function newGame() {
 function toMenu() { G = { state: 'menu' }; menuInit(); }
 
 /* ---------- difficulty ---------- */
-const diff = () => 1 + (G.round - 1) * 0.85 + G.roundTime / 60 * 0.32 + G.time / 60 * 0.04;
-const hpMult = D => 1 + 0.3 * (D - 1) + 0.03 * (D - 1) ** 2;
-const spdMult = D => Math.min(1.6, 1 + 0.03 * (D - 1));
-const bspd = () => Math.min(330, 150 + diff() * 11);
-const goldScale = () => 1 + 0.22 * (G.round - 1);
-const costMult = () => (1 + 0.35 * (G.round - 1)) * P.st.discount * (G.special === 'treasure' ? 0.6 : G.special === 'darkness' ? 0.7 : 1);
+// difficulty ramps gently: round 1 stays easy, then grows each round and with time spent on a map
+const diff = () => 1 + (G.round - 1) * 0.7 + (G.round - 1) ** 2 * 0.02 + G.roundTime / 60 * 0.18 + G.time / 60 * 0.03;
+const hpMult = D => 0.8 + 0.28 * (D - 1) + 0.03 * (D - 1) ** 2;
+const spdMult = D => Math.min(1.5, 0.82 + 0.045 * (D - 1));
+const bspd = () => Math.min(320, 115 + diff() * 13);
+// money and prices both grow progressively (prices slightly faster)
+const goldScale = () => 1 + 0.2 * (G.round - 1) + 0.015 * (G.round - 1) ** 2;
+const costMult = () => (1 + 0.28 * (G.round - 1) + 0.025 * (G.round - 1) ** 2) * P.st.discount * (G.special === 'treasure' ? 0.6 : G.special === 'darkness' ? 0.7 : 1);
 const DIFF_LABELS = [[2, 'Facile', '#69db7c'], [3.5, 'Moyen', '#a9e34b'], [5, 'Difficile', '#ffd43b'], [7, 'Très difficile', '#ffa94d'], [9.5, 'Brutal', '#ff6b6b'], [13, 'Cauchemar', '#f03e3e'], [99999, 'IMPOSSIBLE', '#c2255c']];
 function diffLabel() { const D = diff(); for (const l of DIFF_LABELS) if (D < l[0]) return l; return DIFF_LABELS[DIFF_LABELS.length - 1]; }
-const CHEST_BASE = [25, 55, 110, 220, 450];
-function chestCost(ch) { if (ch.kind === 'barrel') return Math.round(70 * costMult()); if (ch.kind === 'shrine') return Math.round(35 * costMult() * (1 + ch.uses * 0.6)); return Math.round(CHEST_BASE[ch.r] * costMult()); }
+const CHEST_BASE = [10, 22, 45, 90, 180];
+function chestCost(ch) { if (ch.kind === 'barrel') return Math.round(28 * costMult()); if (ch.kind === 'shrine') return Math.round(14 * costMult() * (1 + ch.uses * 0.6)); return Math.round(CHEST_BASE[ch.r] * costMult()); }
 
 /* ---------- rounds ---------- */
 function startRound(n) {
-  G.round = n; G.roundTime = 0; G.phase = 'explore'; G.corrupt = 0; G.hasKey = false; G.bosses = []; G.spawnT = 3;
+  G.round = n; G.roundTime = 0; G.phase = 'explore'; G.corrupt = 0; G.hasKey = false; G.bosses = []; G.spawnT = 6;
   // special round every 3-4 rounds
   G.special = null; G.sinceSpecial++;
   if (n >= 3 && G.sinceSpecial >= 3 && (Math.random() < 0.5 || G.sinceSpecial >= 4)) { G.special = pick(SPECIALS).id; G.sinceSpecial = 0; }
@@ -84,12 +86,12 @@ function endRound() {
 function buildShop() {
   const offers = [];
   const ws = [40, 30, 18, 9, 3].map((x, i) => x * (1 + P.st.luck * 0.08 * i));
-  for (let k = 0; k < 5; k++) { let r = 0, t = ws.reduce((a, b) => a + b), q = Math.random() * t; for (let i = 0; i < 5; i++) { q -= ws[i]; if (q <= 0) { r = i; break; } } const pool = ITEMS.filter(i => i.r === r); offers.push({ it: pick(pool), price: Math.round([45, 90, 180, 360, 700][r] * costMult()), sold: false }); }
-  offers.push({ heart: true, price: Math.round(35 * costMult()), sold: false });
+  for (let k = 0; k < 5; k++) { let r = 0, t = ws.reduce((a, b) => a + b), q = Math.random() * t; for (let i = 0; i < 5; i++) { q -= ws[i]; if (q <= 0) { r = i; break; } } const pool = ITEMS.filter(i => i.r === r); offers.push({ it: pick(pool), price: Math.round([15, 32, 65, 130, 260][r] * costMult()), sold: false }); }
+  offers.push({ heart: true, price: Math.round(14 * costMult()), sold: false });
   G.shop = { offers, rerolls: 0 };
 }
 function shopReroll() { const c = rerollCost(); if (G.gold < c) { sfx('deny'); return; } G.gold -= c; const r = G.shop.rerolls + 1; buildShop(); G.shop.rerolls = r; sfx('buy'); }
-const rerollCost = () => Math.round(20 * costMult() * (1 + G.shop.rerolls * 0.5));
+const rerollCost = () => Math.round(8 * costMult() * (1 + G.shop.rerolls * 0.5));
 function shopBuy(i) {
   const o = G.shop.offers[i]; if (!o || o.sold) return;
   if (G.gold < o.price) { sfx('deny'); return; }
@@ -194,6 +196,7 @@ function hitEnemy(e, dmg, kx, ky, o) {
   if (s.wyrm && e.slowT > 0) d *= 1 + s.wyrm;
   if (o.lightning && G.syn.supercond && e.slowT > 0) d *= 3;
   e.hp -= d; e.flash = 0.1;
+  if (texts.length < 70 && (crit || Math.random() < 0.6)) texts.push({ x: e.x + rand(-10, 10), y: e.y - e.r - 6, s: String(Math.max(1, Math.round(d))), col: crit ? "#fee761" : "#ff4d4d", size: crit ? 15 : 12, life: 0.6 });
   if ((kx || ky) && !e.boss) { const kb = s.knock * (e.arch === 'tank' || e.arch === 'rich' ? 0.25 : 1) * (13 / e.r); e.kx += kx * kb; e.ky += ky * kb; }
   if (crit) text(e.x, e.y - e.r - 4, 'CRIT!', '#ffd43b', 12);
   if (!o.noProc) {
@@ -229,12 +232,12 @@ function killEnemy(e) {
   else sfx('kill');
   // gold
   let g = 0;
-  if (e.boss) g = 90 * goldScale();
+  if (e.boss) g = 35 * goldScale();
   else if (e.arch === 'thief') { g = (e.stolen || 0) * 2 + 10 * goldScale(); if (e.stolen) text(e.x, e.y - 20, 'Or récupéré!', '#ffd43b'); }
-  else g = (d ? d.gold : 3) * goldScale() * rand(0.8, 1.2) * (e.elite ? 3 * (1 + s.bounty) : 1) * (e.small ? 0.3 : 1);
+  else g = (d ? d.gold : 3) * 0.5 * goldScale() * rand(0.8, 1.2) * (e.elite ? 3 * (1 + s.bounty) : 1) * (e.small ? 0.3 : 1);
   g *= s.goldMult * (G.special === 'goldrush' ? 2 : G.special === 'horde' ? 1.3 : 1);
   if (g > 0) dropCoins(e.x, e.y, g);
-  if (Math.random() < s.midas) { explode(e.x, e.y, 80, effDmg() * 2); dropCoins(e.x, e.y, 12 * goldScale()); text(e.x, e.y - 24, 'MIDAS!', '#ffd43b', 14); }
+  if (Math.random() < s.midas) { explode(e.x, e.y, 80, effDmg() * 2); dropCoins(e.x, e.y, 6 * goldScale()); text(e.x, e.y - 24, 'MIDAS!', '#ffd43b', 14); }
   // on-death effects
   if (e.arch === 'splitter' && !e.small) for (let k = 0; k < 2; k++) { const m = makeEnemy(e.type, e.x + rand(-8, 8), e.y + rand(-8, 8), false, true); m.kx = rand(-160, 160); m.ky = rand(-160, 160); }
   if (e.arch === 'bomber') { ring(e.x, e.y, diff() > 5 ? 12 : 8, rand(0, TAU), bspd() * 0.75, 5, d.bc); fx.push({ type: 'boom', x: e.x, y: e.y, r: 34, t: 0.3, max: 0.3 }); }
@@ -261,7 +264,7 @@ function makeEnemy(type, x, y, elite, small) {
 }
 function makeBoss(def, x, y, scale) {
   const D = diff();
-  const e = { type: 'boss', kind: def.kind, def, name: def.name, x, y, r: def.r, hp: def.hp * hpMult(D) * scale * (1 + 0.1 * (G.round - 1)), spd: 75 * spdMult(D), col: def.col, boss: true, arch: 'boss', t: 0, st: 0, timer: 2, timer2: 4, kx: 0, ky: 0, flash: 0, burn: 0, burnD: 0, pois: 0, poisD: 0, slowT: 0, orbCd: 0, ang: 0, vx: 0, vy: 0, dead: false, dashHit: -1, ph: 0 };
+  const e = { type: 'boss', kind: def.kind, def, name: def.name, x, y, r: def.r, hp: def.hp * hpMult(D) * scale * (0.7 + 0.15 * (G.round - 1)), spd: 75 * spdMult(D), col: def.col, boss: true, arch: 'boss', t: 0, st: 0, timer: 2, timer2: 4, kx: 0, ky: 0, flash: 0, burn: 0, burnD: 0, pois: 0, poisD: 0, slowT: 0, orbCd: 0, ang: 0, vx: 0, vy: 0, dead: false, dashHit: -1, ph: 0 };
   e.maxHp = e.hp;
   if (def.kind === 'wyrm') { e.segs = []; for (let k = 0; k < 11; k++) e.segs.push({ x, y: y + k * 20 }); }
   enemies.push(e); G.bosses.push(e); G.shake = 16; sfx('boss'); return e;
@@ -280,18 +283,18 @@ function updDirector(dt) {
   if (G.phase === 'cleared') return;
   const D = diff(), sp = G.special;
   G.spawnT -= dt;
-  let interval = 2.1 / (1 + 0.16 * D) / P.st.spawnMult; if (sp === 'horde') interval /= 2.5; if (G.phase === 'boss') interval *= 0.65;
-  const cap = Math.min(110, (16 + D * 4) * (sp === 'horde' ? 1.8 : 1));
+  let interval = 2.9 / (1 + 0.15 * D) / P.st.spawnMult; if (sp === 'horde') interval /= 2.5; if (G.phase === 'boss') interval *= 0.65;
+  const cap = Math.min(100, (9 + D * 3.6) * (sp === 'horde' ? 1.8 : 1));
   if (G.spawnT <= 0) {
     G.spawnT = interval * rand(0.7, 1.3);
     if (enemies.length + spawns.length < cap) {
       const pos = spawnPosAround(); if (pos) {
-        const n = 1 + Math.floor(Math.random() * (1 + D * 0.3)), type = Math.random() < 0.6 ? pickType() : null;
-        for (let k = 0; k < n; k++) { const el = Math.random() < clamp((D - 2) * 0.035, 0, 0.3) + (sp === 'bloodmoon' ? 0.35 : 0); const p = freeSpot(pos.x + rand(-50, 50), pos.y + rand(-50, 50), 20); spawns.push({ x: p.x, y: p.y, t: 0.9, type: type || pickType(), elite: el }); }
+        const n = 1 + Math.floor(Math.random() * (0.6 + D * 0.28)), type = Math.random() < 0.6 ? pickType() : null;
+        for (let k = 0; k < n; k++) { const el = Math.random() < clamp((D - 3) * 0.03, 0, 0.3) + (sp === 'bloodmoon' ? 0.35 : 0); const p = freeSpot(pos.x + rand(-50, 50), pos.y + rand(-50, 50), 20); spawns.push({ x: p.x, y: p.y, t: 0.9, type: type || pickType(), elite: el }); }
       }
     }
   }
-  if (D > 1.4 && Math.random() < dt * (sp === 'goldrush' ? 0.12 : 0.014)) { const p = spawnPosAround(); if (p) spawns.push({ x: p.x, y: p.y, t: 0.9, type: 'thief' }); }
+  if (D > 1.8 && Math.random() < dt * (sp === 'goldrush' ? 0.12 : 0.014)) { const p = spawnPosAround(); if (p) spawns.push({ x: p.x, y: p.y, t: 0.9, type: 'thief' }); }
   if (Math.random() < dt * (sp === 'goldrush' ? 0.05 : 0.006)) { const p = spawnPosAround(); if (p) spawns.push({ x: p.x, y: p.y, t: 0.9, type: 'goldgolem' }); }
 }
 function updSpawns(dt) {
@@ -389,7 +392,7 @@ function updEnemies(dt) {
       case 'chase': vx = ux * e.spd; vy = uy * e.spd; break;
       case 'swarm': { const w = Math.sin(e.t * 6 + e.ph) * 0.6; vx = (ux - uy * w) * e.spd; vy = (uy + ux * w) * e.spd; break; }
       case 'shooter': { const f = d < 190 ? -1 : d > 290 ? 1 : 0, sd = Math.sin(e.t * 0.8 + e.ph) > 0 ? 1 : -1; vx = (ux * f - uy * sd * 0.6) * e.spd; vy = (uy * f + ux * sd * 0.6) * e.spd; e.timer -= dt * sl;
-        if (e.timer <= 0 && d < 600) { e.timer = rand(1.8, 2.6) / (e.elite ? 1.4 : 1); const n = (D > 5 ? 3 : 1) + (e.elite ? 2 : 0); fan(e.x, e.y, ang, n, 0.22, bspd(), 5, md.bc); } break; }
+        if (e.timer <= 0 && d < 600) { e.timer = rand(1.8, 2.6) * (D < 2.5 ? 1.5 : 1) / (e.elite ? 1.4 : 1); const n = (D > 5 ? 3 : 1) + (e.elite ? 2 : 0); fan(e.x, e.y, ang, n, 0.22, bspd(), 5, md.bc); } break; }
       case 'tank': vx = ux * e.spd; vy = uy * e.spd; e.timer -= dt * sl; if (D > 3 && e.timer <= 0 && d < 600) { e.timer = 4; ring(e.x, e.y, 8 + (e.elite ? 6 : 0) + Math.floor(D / 3), rand(0, TAU), bspd() * 0.65, 6, md.bc); } break;
       case 'splitter': vx = ux * e.spd; vy = uy * e.spd; break;
       case 'dasher': e.timer -= dt * sl;
@@ -413,7 +416,7 @@ function updEnemies(dt) {
         else { vx = ux * e.spd * 0.5; vy = uy * e.spd * 0.5; if (e.timer <= 0) { e.st = 0; e.timer = rand(2, 3.2); } }
         break;
       case 'thief':
-        if (!e.stolen) { vx = ux * e.spd; vy = uy * e.spd; if (d < e.r + P.r + 4 && P.inv <= 0) { const s = Math.min(G.gold, Math.ceil(G.gold * 0.15) + 5); G.gold -= s; e.stolen = s; e.timer = 10; text(P.x, P.y - 30, '-' + s + ' or!', '#ff6b6b', 15); sfx('steal'); } }
+        if (!e.stolen) { vx = ux * e.spd; vy = uy * e.spd; if (d < e.r + P.r + 4 && P.inv <= 0) { const s = Math.min(G.gold, Math.ceil(G.gold * 0.1) + 2); G.gold -= s; e.stolen = s; e.timer = 10; text(P.x, P.y - 30, '-' + s + ' or!', '#ff6b6b', 15); sfx('steal'); } }
         else { vx = -ux * e.spd * 1.15; vy = -uy * e.spd * 1.15; e.timer -= dt; if (e.timer <= 0) { e.dead = true; text(e.x, e.y - 20, 'Le voleur s\'est enfui...', '#adb5bd'); part(e.x, e.y, '#51cf66', 12, 120, 4, 0.5); continue; } }
         break;
       case 'rich': { const w = Math.sin(e.t * 0.7 + e.ph); vx = (ux * 0.4 - uy * w) * e.spd; vy = (uy * 0.4 + ux * w) * e.spd; break; }
@@ -447,7 +450,7 @@ function updPlayer(dt) {
   if (P.shooting && P.fireCd <= 0) { playerFire(); P.fireCd = fireDelay(); }
   if (s.fireTrail && P.moving) { P.trailT -= dt; if (P.trailT <= 0 && zones.length < 90) { P.trailT = 0.12; zones.push({ x: P.x, y: P.y + 6, r: 16, t: 1.6, max: 1.6, type: 'fire' }); } }
   const hr = P.r * s.bodyScale;
-  for (const e of enemies) { if (e.dead || e.burrow || e.dormant || e.arch === 'thief') continue; for (const c of hitCircles(e)) if (d2(c, P) < (c.r + hr * 0.72) ** 2) { hurt(); if (G.state !== 'play') return; break; } }
+  for (const e of enemies) { if (e.dead || e.burrow || e.dormant || e.arch === 'thief') continue; for (const c of hitCircles(e)) if (d2(c, P) < (c.r + hr * 0.6) ** 2) { hurt(); if (G.state !== 'play') return; break; } }
   // key
   const k = MAP.key; if (!k.taken && d2(k, P) < 34 * 34) { k.taken = true; G.hasKey = true; G.keysFound++; sfx('key'); G.bq.unshift({ title: 'CLÉ SECRÈTE TROUVÉE!', sub: 'Boutique secrète débloquée', desc: 'Elle s\'ouvrira après le boss de ce round', col: '#e599f7' }); part(k.x, k.y, '#e599f7', 40, 260, 5, 1); }
   // discover chests near
@@ -485,10 +488,10 @@ function hurt() {
   if (Math.random() < s.dodge) { P.inv = 0.4; text(P.x, P.y - 26, 'ESQUIVE', '#ced4da'); sfx('dodge'); if (s.dodgeNova) for (let k = 0; k < 12 * s.dodgeNova; k++) spawnTear(P.x, P.y, k / (12 * s.dodgeNova) * TAU, effDmg(), false); return; }
   if (s.thorns) { const n = 12 * (G.syn.ironthorns ? 2 : 1); for (let k = 0; k < n; k++) spawnTear(P.x, P.y, k / n * TAU, effDmg() * 1.5, true); }
   for (const b of ebul) if (d2(b, P) < 90 * 90) b.life = 0;
-  const plateCost = Math.ceil(12 * goldScale());
+  const plateCost = Math.ceil(6 * goldScale());
   if (s.goldPlate && Math.random() < Math.min(0.75, s.goldPlate) && G.gold >= plateCost) { G.gold -= plateCost; P.inv = 1.0 * s.invMult; text(P.x, P.y - 26, '-' + plateCost + ' or', '#ffd43b', 14); sfx('block'); part(P.x, P.y, '#ffd43b', 18, 200, 4, 0.6); return; }
   if (P.shield > 0) { P.shield--; P.inv = 1.0 * s.invMult; sfx('block'); part(P.x, P.y, '#74c0fc', 20, 200, 4, 0.6); text(P.x, P.y - 26, 'BLOQUÉ', '#74c0fc'); return; }
-  P.lives--; P.inv = 1.5 * s.invMult; G.shake = 12; G.hurtFlash = 0.35; sfx('hurt'); part(P.x, P.y, '#ff4d6d', 26, 240, 4, 0.7);
+  P.lives--; P.inv = 1.8 * s.invMult; G.shake = 12; G.hurtFlash = 0.35; sfx('hurt'); part(P.x, P.y, '#ff4d6d', 26, 240, 4, 0.7);
   if (P.lives <= 0) {
     if (s.revive > 0) { s.revive--; P.lives = P.maxLives; P.inv = 3; G.bq.unshift({ title: 'RESSUSCITÉ!', sub: 'Pip refleurit', desc: 'Toutes tes vies sont restaurées', col: '#ffa94d' }); for (let k = 0; k < 32; k++) spawnTear(P.x, P.y, k / 32 * TAU, effDmg() * 2, false); ebul = []; part(P.x, P.y, '#ffa94d', 60, 350, 6, 1); sfx('legend'); }
     else gameOver();
@@ -634,7 +637,7 @@ function updPickups(dt) {
     if (p.kind === 'heart') {
       p.t -= dt; if (p.t <= 0) { pickups.splice(i, 1); continue; }
       const dd = Math.sqrt(d2(p, P)); if (dd < s.magnet + 30 && dd > 1) { p.x += (P.x - p.x) / dd * 260 * dt; p.y += (P.y - p.y) / dd * 260 * dt; }
-      if (dd < P.r + 12) { pickups.splice(i, 1); if (s.noHeal) { G.gold += Math.round(10 * goldScale()); text(P.x, P.y - 24, '+or', '#ffd43b'); } else if (P.lives < P.maxLives) { P.lives++; text(P.x, P.y - 24, '+1 ♥', '#ff6b6b'); } else { G.score += 100; text(P.x, P.y - 24, '+100', '#ffe066'); } sfx('heart'); }
+      if (dd < P.r + 12) { pickups.splice(i, 1); if (s.noHeal) { G.gold += Math.round(5 * goldScale()); text(P.x, P.y - 24, '+or', '#ffd43b'); } else if (P.lives < P.maxLives) { P.lives++; text(P.x, P.y - 24, '+1 ♥', '#ff6b6b'); } else { G.score += 100; text(P.x, P.y - 24, '+100', '#ffe066'); } sfx('heart'); }
       continue;
     }
     p.t += dt; if (p.z > 0) p.z = Math.max(0, p.z - dt * 90);
