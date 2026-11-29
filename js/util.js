@@ -1,13 +1,16 @@
 'use strict';
 /* ================= Core setup, math helpers, audio ================= */
-const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
-const W = 960, H = 640, TAU = Math.PI * 2;
-let SC = 1, DPR = 1;
+const cvs = document.getElementById('c'), SCREEN = cvs.getContext('2d');
+let ctx = SCREEN; // swapped to the low-res pixel buffer while the world is drawn
+const H = 640, TAU = Math.PI * 2;
+let W = 960, SC = 1, DPR = 1;
+// The logical height is fixed (640); the logical width follows the window so the game fills the whole screen.
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
-  SC = Math.min(innerWidth / W, innerHeight / H);
-  cvs.style.width = W * SC + 'px'; cvs.style.height = H * SC + 'px';
-  cvs.width = Math.round(W * SC * DPR); cvs.height = Math.round(H * SC * DPR);
+  SC = Math.min(innerHeight / H, innerWidth / 720);
+  W = innerWidth / SC;
+  cvs.style.width = innerWidth + 'px'; cvs.style.height = Math.round(H * SC) + 'px';
+  cvs.width = Math.round(innerWidth * DPR); cvs.height = Math.round(H * SC * DPR);
 }
 addEventListener('resize', resize); resize();
 
@@ -30,10 +33,10 @@ function rgba(h, a) { const c = hex2rgb(h); return `rgba(${c[0]},${c[1]},${c[2]}
 
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function poly(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); }
-const FONT = '"Trebuchet MS","Segoe UI",Verdana,sans-serif';
+const FONT = '"Pixelify Sans","Courier New",monospace';
 function txt(s, x, y, size, col, align = 'center', stroke = true, c = ctx) {
   c.font = `bold ${size}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle';
-  if (stroke) { c.lineWidth = Math.max(3, size / 4.5); c.strokeStyle = 'rgba(8,5,16,.92)'; c.lineJoin = 'round'; c.strokeText(s, x, y); }
+  if (stroke) { c.lineWidth = Math.max(3, size / 4); c.strokeStyle = '#181425'; c.lineJoin = 'miter'; c.miterLimit = 2; c.strokeText(s, x, y); }
   c.fillStyle = col; c.fillText(s, x, y);
 }
 function wrapText(s, maxW, size) {
@@ -50,11 +53,11 @@ function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = 
 const glowCache = {};
 function glowSprite(col) {
   if (glowCache[col]) return glowCache[col];
-  const s = 64, c = mkCanvas(s, s), g = c.getContext('2d'), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  const s = 24, c = mkCanvas(s, s), g = c.getContext('2d'), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
   gr.addColorStop(0, rgba(col, 0.9)); gr.addColorStop(0.35, rgba(col, 0.35)); gr.addColorStop(1, rgba(col, 0));
   g.fillStyle = gr; g.fillRect(0, 0, s, s); glowCache[col] = c; return c;
 }
-function glow(x, y, r, col, a = 1) { ctx.globalAlpha = a; ctx.drawImage(glowSprite(col), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; }
+function glow(x, y, r, col, a = 1) { if (typeof NOGLOW !== 'undefined' && NOGLOW) return; ctx.globalAlpha = a; ctx.drawImage(glowSprite(col), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; }
 
 /* ================= Audio (Web Audio synth) ================= */
 let AC = null, muted = load('pip_mute') === '1', noiseBuf = null, master = null;

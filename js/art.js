@@ -208,7 +208,7 @@ function bakeMonster(id) {
   if (monCache[id]) return monCache[id];
   const d = MON[id], r = d.r * MSCALE, pad = r * 1.9, S = Math.ceil(pad * 2), cv = mkCanvas(S, S), c = cv.getContext('2d');
   c.translate(S / 2, S / 2); c.lineJoin = 'round'; c.lineCap = 'round';
-  const ol = shade(d.col2, -0.55), lw = 2.4 * MSCALE, f = new Set(d.feat);
+  hackLW(c, 6); const ol = shade(d.col2, -0.55), lw = 3.6 * MSCALE, f = new Set(d.feat);
   // back features
   if (f.has('mane')) { c.fillStyle = shade(d.col, -0.08); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; c.beginPath(); c.arc(Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, r * 0.32, 0, TAU); c.fill(); } }
   if (f.has('petals')) { for (let k = 0; k < 8; k++) { c.save(); c.rotate(k / 8 * TAU); c.fillStyle = k % 2 ? '#ffd43b' : '#ffa94d'; c.strokeStyle = ol; c.lineWidth = lw * 0.7; c.beginPath(); c.ellipse(0, -r * 1.15, r * 0.3, r * 0.42, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); } }
@@ -264,7 +264,7 @@ function drawMonster(e, t, lx, ly, scary) {
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, r * 0.95, r * 1.0, r * 0.32, 0, 0, TAU); c.fill();
   if (e.elite) { c.globalCompositeOperation = 'lighter'; glow(0, 0, r * 2.4, e.eliteCol, 0.55 + 0.2 * Math.sin(t * 8)); c.globalCompositeOperation = 'source-over'; }
   if (d.feat.includes('glow')) { c.globalCompositeOperation = 'lighter'; glow(0, 0, r * 2.6, d.col, 0.45); c.globalCompositeOperation = 'source-over'; }
-  if (arch === 'ghost' || d.shape === 'ghost') c.globalAlpha = 0.55 + 0.3 * Math.sin(e.t * 4);
+  if ((arch === 'ghost' || d.shape === 'ghost') && !PXSPRITE) c.globalAlpha = 0.55 + 0.3 * Math.sin(e.t * 4);
   // legs (behind)
   const walk = Math.sin(e.t * 14);
   if (d.shape === 'bug' || d.shape === 'quad' || d.shape === 'shell') {
@@ -279,7 +279,7 @@ function drawMonster(e, t, lx, ly, scary) {
   const sq = arch === 'tank' ? 1 + Math.sin(e.t * 4) * 0.03 : 1 + Math.sin(e.t * 9 + e.ph) * 0.06;
   c.save(); c.scale((2 - sq) * s, sq * s);
   if (e.windup) c.rotate(Math.sin(t * 40) * 0.08);
-  c.drawImage(b.cv, -b.S / 2, -b.S / 2, b.S, b.S); c.restore();
+  c.drawImage(typeof artScaled === 'function' ? artScaled(b.cv, s / MSCALE) : b.cv, -b.S / 2, -b.S / 2, b.S, b.S); c.restore();
   if (e.flash > 0) { c.globalAlpha = Math.min(1, e.flash * 10) * 0.8; c.globalCompositeOperation = 'lighter'; glow(0, 0, r * 1.4, '#ffffff', 1); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
   // eyes
   const ec = EYE_CFG[d.shape] || EYE_CFG.round, red = scary || e.elite;
@@ -295,7 +295,7 @@ function drawMonster(e, t, lx, ly, scary) {
     const col = d.shape === 'skull' ? (red ? '#ff2b2b' : '#66d9e8') : (red ? '#ff2b2b' : d.bc);
     for (const sd of [-1, 1]) { const x = sd * r * ec[0] + lx * r * 0.08, y = r * ec[1] + ly * r * 0.08; if (d.shape === 'skull') { c.fillStyle = '#1a1424'; c.beginPath(); c.arc(sd * r * ec[0], r * ec[1], r * ec[2], 0, TAU); c.fill(); } c.globalCompositeOperation = 'lighter'; glow(x, y, r * 0.35, col, 0.9); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r * 0.07, 0, TAU); c.fill(); }
   } else {
-    const es = r * ec[2], blink = ((t + e.ph) % 3.7) < 0.1;
+    const es = r * ec[2], blink = !PXSPRITE && ((t + e.ph) % 3.7) < 0.1;
     for (const sd of [-1, 1]) {
       const x = sd * r * ec[0] + lx * r * 0.13, y = r * ec[1] + ly * r * 0.12;
       if (blink) { c.strokeStyle = '#1a1424'; c.lineWidth = 2; c.beginPath(); c.moveTo(x - es, y); c.lineTo(x + es, y); c.stroke(); continue; }
@@ -310,8 +310,8 @@ function drawMonster(e, t, lx, ly, scary) {
   if (d.feat.includes('fuse') || arch === 'bomber') { const near = e.near; c.globalCompositeOperation = 'lighter'; glow(r * 0.6, -r * 1.4, 8 + (Math.floor(t * (near ? 24 : 8)) % 2) * 6, '#ffa94d', 1); c.globalCompositeOperation = 'source-over'; }
   if (d.feat.includes('rift')) { c.save(); c.rotate(t * 2); c.strokeStyle = rgba('#d0bfff', 0.6); c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.arc(0, 0, r * 1.4, 0, TAU); c.stroke(); c.restore(); }
   c.globalAlpha = 1;
-  if ((e.elite || arch === 'tank' || arch === 'rich' || arch === 'summoner') && e.hp < e.maxHp) { c.fillStyle = 'rgba(0,0,0,.6)'; rr(c, -r, -r - 14, r * 2, 5, 2); c.fill(); c.fillStyle = e.elite ? e.eliteCol : '#ff6b6b'; c.fillRect(-r + 1, -r - 13, (r * 2 - 2) * Math.max(0, e.hp / e.maxHp), 3); }
-  if (e.stolen) { drawIcon('bag', r * 0.9, -r * 0.6, 7, '#ffd43b'); }
+  if (!PXSPRITE && (e.elite || arch === 'tank' || arch === 'rich' || arch === 'summoner') && e.hp < e.maxHp) { c.fillStyle = 'rgba(0,0,0,.6)'; rr(c, -r, -r - 14, r * 2, 5, 2); c.fill(); c.fillStyle = e.elite ? e.eliteCol : '#ff6b6b'; c.fillRect(-r + 1, -r - 13, (r * 2 - 2) * Math.max(0, e.hp / e.maxHp), 3); }
+  if (e.stolen && !PXSPRITE) { drawIcon('bag', r * 0.9, -r * 0.6, 7, '#ffd43b'); }
   c.restore();
 }
 
@@ -407,7 +407,7 @@ const obsCache = {};
 function bakeObs(type, variant) {
   const key = type + variant; if (obsCache[key]) return obsCache[key];
   const R = 40, S = 220, cv = mkCanvas(S, S), c = cv.getContext('2d'); c.translate(S / 2, S * 0.62); c.lineJoin = 'round';
-  const ol = '#120c16'; c.lineWidth = 2.5; c.strokeStyle = ol;
+  hackLW(c, 5); const ol = '#120c16'; c.lineWidth = 5; c.strokeStyle = ol;
   const shadow = (w = 1, h = 0.4) => { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(4, R * 0.35, R * w * 1.05, R * h, 0, 0, TAU); c.fill(); };
   const blobRock = (col, col2, spec) => { shadow(); c.beginPath(); const n = 9; for (let k = 0; k < n; k++) { const a = k / n * TAU, rr2 = R * (0.85 + Math.sin(k * 2.3 + variant) * 0.15); c.lineTo(Math.cos(a) * rr2 * 1.05, Math.sin(a) * rr2 * 0.85 - R * 0.15); } c.closePath(); const g = c.createLinearGradient(-R, -R, R, R); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.5, col); g.addColorStop(1, col2); c.fillStyle = g; c.fill(); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-R * 0.3, -R * 0.5); c.lineTo(-R * 0.05, -R * 0.1); c.lineTo(R * 0.25, 0); c.stroke(); c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(-R * 0.35, -R * 0.55, R * 0.3, R * 0.12, -0.4, 0, TAU); c.fill(); if (spec) spec(); };
   const canopy = (cols, trunk) => { shadow(1.1, 0.45); c.fillStyle = trunk; c.fillRect(-R * 0.15, -R * 0.6, R * 0.3, R * 0.9); c.strokeRect(-R * 0.15, -R * 0.6, R * 0.3, R * 0.9); const blobs = [[0, -R * 1.5, R * 0.75], [-R * 0.55, -R * 1.1, R * 0.6], [R * 0.55, -R * 1.1, R * 0.6], [0, -R * 0.95, R * 0.6]]; for (const [x, y, rr2] of blobs) { c.beginPath(); c.arc(x, y, rr2, 0, TAU); c.fillStyle = cols[1]; c.fill(); c.stroke(); } for (const [x, y, rr2] of blobs) { const g = c.createRadialGradient(x - rr2 * 0.4, y - rr2 * 0.4, 1, x, y, rr2); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]); c.fillStyle = g; c.beginPath(); c.arc(x, y, rr2 - 1.5, 0, TAU); c.fill(); } };
@@ -473,20 +473,36 @@ function bakeDecor(type, v) {
 }
 const DECOR_GLOW = { glowdot: 1, sparkle: 1, ember: 1, star: 1 };
 
-/* ---------- ground pattern per biome ---------- */
+/* ---------- pixel ground tiles & walls per biome (1 canvas pixel = 1 art pixel) ---------- */
+const STONE_BIOMES = ['crystal', 'graveyard', 'clockwork', 'void', 'volcano'];
 function makeGroundPattern(B) {
-  const S = 256, cv = mkCanvas(S, S), c = cv.getContext('2d');
-  c.fillStyle = B.g[0]; c.fillRect(0, 0, S, S);
-  const wrap = (fn) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { c.save(); c.translate(ox, oy); fn(); c.restore(); } };
-  const blobs = []; for (let k = 0; k < 40; k++) blobs.push([rand(0, S), rand(0, S), rand(8, 40), k % 2 ? B.g[1] : B.g[2]]);
-  wrap(() => { for (const [x, y, r, col] of blobs) { c.fillStyle = rgba(col, 0.55); c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, 0, TAU); c.fill(); } });
-  const specks = []; for (let k = 0; k < 500; k++) specks.push([rand(0, S), rand(0, S), rand(0.6, 2), Math.random() < 0.5]);
-  wrap(() => { for (const [x, y, r, l] of specks) { c.fillStyle = l ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; c.fillRect(x, y, r, r); } });
-  if (B.id === 'meadow' || B.id === 'swamp' || B.id === 'graveyard') { const bl = []; for (let k = 0; k < 220; k++) bl.push([rand(0, S), rand(0, S)]); wrap(() => { for (const [x, y] of bl) { c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + rand(-2, 2), y - 4); c.stroke(); } }); }
-  if (B.id === 'clockwork') { c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 2; for (let k = 0; k <= S; k += 64) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k, S); c.moveTo(0, k); c.lineTo(S, k); c.stroke(); } }
-  if (B.id === 'void') { for (let k = 0; k < 40; k++) { c.fillStyle = `rgba(255,255,255,${rand(0.1, 0.5)})`; c.fillRect(rand(0, S), rand(0, S), 1.5, 1.5); } }
-  if (B.id === 'volcano') { c.strokeStyle = 'rgba(255,90,30,.18)'; c.lineWidth = 1.5; for (let k = 0; k < 6; k++) { let x = rand(0, S), y = rand(0, S); c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) { x += rand(-20, 20); y += rand(-20, 20); c.lineTo(x, y); } c.stroke(); } }
-  return ctx.createPattern(cv, 'repeat');
+  const S = 128, cv = mkCanvas(S, S), c = cv.getContext('2d'), px = (x, y, col) => { c.fillStyle = col; c.fillRect(((x % S) + S) % S, ((y % S) + S) % S, 1, 1); };
+  if (STONE_BIOMES.includes(B.id)) {
+    for (let ty = 0; ty < S; ty += 16) for (let tx = 0; tx < S; tx += 16) {
+      const base = pick(B.g); c.fillStyle = base; c.fillRect(tx, ty, 16, 16);
+      c.fillStyle = shade(base, 0.12); c.fillRect(tx, ty, 16, 1); c.fillRect(tx, ty, 1, 16);
+      c.fillStyle = B.dark; c.fillRect(tx, ty + 15, 16, 1); c.fillRect(tx + 15, ty, 1, 16);
+      for (let k = 0; k < 6; k++) px(tx + randi(2, 13), ty + randi(2, 13), shade(base, Math.random() < 0.5 ? -0.12 : 0.08));
+      if (Math.random() < 0.3) { let x = tx + randi(3, 12), y = ty + randi(3, 12); for (let k = 0; k < 5; k++) { px(x, y, B.dark); x += randi(-1, 1); y += 1; } }
+      if (B.id === 'volcano' && Math.random() < 0.15) { let x = tx + randi(2, 13), y = ty + randi(2, 6); for (let k = 0; k < 6; k++) { px(x, y, '#f77622'); x += randi(-1, 1); y++; } }
+      if (B.id === 'void' && Math.random() < 0.3) px(tx + randi(2, 13), ty + randi(2, 13), '#d6b8ff');
+      if (B.id === 'crystal' && Math.random() < 0.2) px(tx + randi(2, 13), ty + randi(2, 13), '#a884f3');
+    }
+  } else {
+    c.fillStyle = B.g[0]; c.fillRect(0, 0, S, S);
+    for (let k = 0; k < 90; k++) { const x = randi(0, S), y = randi(0, S), col = k % 2 ? B.g[1] : B.g[2], r = randi(2, 6); for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) if (xx * xx + yy * yy * 1.6 <= r * r) px(x + xx, y + yy, col); }
+    for (let k = 0; k < 260; k++) px(randi(0, S), randi(0, S), shade(B.g[0], Math.random() < 0.5 ? -0.15 : 0.1));
+    if (B.id === 'meadow' || B.id === 'swamp' || B.id === 'mushroom') for (let k = 0; k < 70; k++) { const x = randi(0, S), y = randi(0, S), col = shade(B.g[2], 0.2); px(x, y, col); px(x - 1, y - 1, col); px(x + 1, y - 1, col); px(x, y + 1, shade(B.g[0], -0.2)); }
+    if (B.id === 'desert') for (let k = 0; k < 40; k++) { const x = randi(0, S), y = randi(0, S); for (let j = 0; j < 4; j++) px(x + j, y + (j > 1 ? 1 : 0), shade(B.g[0], -0.1)); }
+    if (B.id === 'tundra') for (let k = 0; k < 30; k++) px(randi(0, S), randi(0, S), '#ffffff');
+  }
+  const pat = ctx.createPattern(cv, 'repeat'); pat.setTransform(new DOMMatrix([PX, 0, 0, PX, 0, 0])); return pat;
+}
+function makeWallPattern(B) {
+  const cv = mkCanvas(32, 16), c = cv.getContext('2d'), base = shade(B.dark, 0.15);
+  c.fillStyle = shade(B.dark, -0.35); c.fillRect(0, 0, 32, 16);
+  for (let row = 0; row < 2; row++) for (let k = -1; k < 3; k++) { const x = k * 16 + (row ? 8 : 0), y = row * 8; c.fillStyle = base; c.fillRect(x + 1, y + 1, 14, 6); c.fillStyle = shade(base, 0.18); c.fillRect(x + 1, y + 1, 14, 1); c.fillStyle = shade(base, -0.2); c.fillRect(x + 1, y + 6, 14, 1); }
+  const pat = ctx.createPattern(cv, 'repeat'); pat.setTransform(new DOMMatrix([PX, 0, 0, PX, 0, 0])); return pat;
 }
 
 /* ---------- chests / altar / key ---------- */

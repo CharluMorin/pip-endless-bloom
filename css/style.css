@@ -8,11 +8,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse at center, #1a1230 0%, #07050c 70%);
+  background: #181425;
 }
 canvas {
   display: block;
   outline: none;
-  border-radius: 6px;
-  box-shadow: 0 0 80px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .05);
+  image-rendering: pixelated;
 }
