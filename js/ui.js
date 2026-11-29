@@ -243,23 +243,16 @@ function panel(x, y, w, h, col = 'rgba(24,20,37,.86)', border = '#3a4466') {
 }
 function drawHUD() {
   const c = ctx;
-  // wooden panel with three bars: lives, shields, active item charge
-  woodPanel(8, 8, 236, 96);
-  const bar = (y, icon, icol, frac, col, label) => {
-    uiIcon(icon, 30, y + 10, 8, icol);
-    c.fillStyle = '#181425'; c.fillRect(44, y, 188, 21); c.fillStyle = '#3a4466'; c.fillRect(47, y + 3, 182, 15);
-    c.fillStyle = col; c.fillRect(47, y + 3, Math.round(182 * clamp(frac, 0, 1)), 15); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(47, y + 3, Math.round(182 * clamp(frac, 0, 1)), 4);
-    txt(label, 138, y + 11, 15, '#ffffff');
-  };
-  bar(18, 'heart', '#e43b44', P.lives / P.maxLives, '#e43b44', P.lives + '/' + P.maxLives);
-  bar(46, 'shield', '#c0cbdc', P.shieldMax ? P.shield / P.shieldMax : 0, '#8b9bb4', P.shield + '/' + P.shieldMax);
-  const act = P.active, aFrac = !act ? 0 : P.activeCd > 0 ? 1 - P.activeCd / P.activeMax : 1;
-  bar(74, 'gem', '#0099db', aFrac, '#0099db', !act ? '—' : P.activeCd > 0 ? Math.ceil(P.activeCd) + 's' : 'PRÊT [E]');
-  txt(STAGES[G.stage][1] + ' • ' + P.itemCount + ' objets', 14, 122, 12, '#9be37a', 'left');
-  if (G.hasKey) { uiIcon('key', 228, 122, 8, '#d6b8ff'); }
-  // gold + pause, top right
-  const pbx = W - 66, gw = 120; c.fillStyle = 'rgba(24,20,37,.6)'; c.fillRect(pbx - gw - 10, 16, gw, 40);
-  uiIcon('coin', pbx - gw + 10, 36, 9, '#fee761'); txt(String(G.gold), pbx - gw + 28, 37, 22, '#ffffff', 'left');
+  // lives (hearts), shields and gold, as before
+  const hw = Math.max(200, 26 + Math.min(10, P.maxLives) * 21 + P.shieldMax * 19);
+  panel(10, 10, hw, 72);
+  for (let i = 0; i < P.maxLives; i++) { const x = 28 + (i % 10) * 21, y = 27 + Math.floor(i / 10) * 16; uiIcon('heart', x, y, 9, i < P.lives ? '#e43b44' : '#3a4466'); }
+  const sx = 28 + Math.min(10, P.maxLives) * 21; for (let i = 0; i < P.shieldMax; i++) uiIcon('shield', sx + i * 19, 27, 8, i < P.shield ? '#2ce8f5' : '#3a4466');
+  uiIcon('coin', 28, 52, 8, '#feae34'); txt(String(G.gold), 42, 52, 19, '#fee761', 'left');
+  if (G.hasKey) uiIcon('key', hw - 8, 52, 8, '#d6b8ff');
+  txt(STAGES[G.stage][1] + ' • ' + P.itemCount + ' objets', 20, 72, 11, '#9be37a', 'left');
+  // pause button, top right
+  const pbx = W - 66;
   BTN.push({ x: pbx, y: 10, w: 54, h: 52, fn: () => { G.state = 'pause'; } }); woodPanel(pbx, 10, 54, 52); c.fillStyle = '#ead4aa'; c.fillRect(pbx + 17, 22, 7, 28); c.fillRect(pbx + 30, 22, 7, 28); c.fillStyle = '#733e39'; c.fillRect(pbx + 17, 47, 7, 3); c.fillRect(pbx + 30, 47, 7, 3);
   const B = MAP.biome, dl = diffLabel();
   panel(W / 2 - 150, 10, 300, 60);
