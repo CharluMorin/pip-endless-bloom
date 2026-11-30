@@ -35,6 +35,7 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w
 function poly(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); }
 const FONT = '"Pixelify Sans","Courier New",monospace';
 function txt(s, x, y, size, col, align = 'center', stroke = true, c = ctx) {
+  s = String(s).replace(/f(?=[ilf])/g, 'f‌'); // the pixel font has a broken "fi" ligature
   c.font = `bold ${size}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle';
   if (stroke) { c.lineWidth = Math.max(3, size / 4); c.strokeStyle = '#181425'; c.lineJoin = 'miter'; c.miterLimit = 2; c.strokeText(s, x, y); }
   c.fillStyle = col; c.fillText(s, x, y);

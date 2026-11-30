@@ -6,8 +6,16 @@ addEventListener('keydown', e => {
   K[e.code] = true; if (e.repeat) return; ac();
   const c = e.code;
   if (c === 'KeyM') { toggleMute(); return; }
+  if (c === 'KeyL' && G.state !== 'play') { setLang(LANG === 'fr' ? 'en' : 'fr'); sfx('click'); return; }
   switch (G.state) {
-    case 'menu': if (c === 'Enter' || c === 'Space') newGame(); else if (c === 'KeyH') G.state = 'howto'; break;
+    case 'menu': {
+      const acts = menuActions();
+      if (c === 'ArrowUp' || c === 'KeyW') { MENU.sel = (MENU.sel + acts.length - 1) % acts.length; sfx('click'); }
+      else if (c === 'ArrowDown' || c === 'KeyS') { MENU.sel = (MENU.sel + 1) % acts.length; sfx('click'); }
+      else if (c === 'Enter' || c === 'Space') acts[MENU.sel || 0][1]();
+      else if (c === 'KeyH') G.state = 'howto';
+      break;
+    }
     case 'howto': if (c === 'Escape' || c === 'Enter' || c === 'Backspace') G.state = 'menu'; break;
     case 'play': if (c === 'KeyE') useActive(); else if (c === 'KeyF') interact(); else if (c === 'KeyP' || c === 'Escape') G.state = 'pause'; break;
     case 'pause': if (c === 'KeyP' || c === 'Escape' || c === 'Enter') G.state = 'play'; break;

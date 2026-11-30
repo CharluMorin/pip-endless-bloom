@@ -199,13 +199,13 @@ function drawWorldLabels() {
   const c = ctx; c.save(); c.translate(-CAM.x, -CAM.y);
   for (const p of pickups) {
     if (p.kind !== 'item' || d2(p, P) > 100 * 100) continue;
-    const col = RCOL[p.it.r], lines = wrapText(p.it.desc, 230, 11), w = 252, h = 32 + lines.length * 14, bx = p.x - w / 2, by = p.y - 52 - h;
+    const col = RCOL[p.it.r], lines = wrapText(iDesc(p.it), 230, 11), w = 252, h = 32 + lines.length * 14, bx = p.x - w / 2, by = p.y - 52 - h;
     panel(bx, by, w, h, 'rgba(24,20,37,.94)', col);
     const n = P.items[p.it.id] || 0;
-    txt(p.it.name + (p.it.active ? ' [E]' : '') + (n ? '  x' + n + '→x' + (n + 1) : ''), p.x, by + 13, 13, col, 'center', false);
+    txt(iName(p.it) + (p.it.active ? ' [E]' : '') + (n ? '  x' + n + '→x' + (n + 1) : ''), p.x, by + 13, 13, col, 'center', false);
     lines.forEach((l, i) => txt(l, p.x, by + 30 + i * 14, 11, '#c0cbdc', 'center', false));
   }
-  for (const t of texts) { if (t.life < 0.25 && Math.floor(T * 20) % 2) continue; txt(t.s, Math.round(t.x), Math.round(t.y), t.size + 2, t.col); }
+  for (const t of texts) { if (t.life < 0.25 && Math.floor(T * 20) % 2) continue; if (/^[0-9]+$/.test(t.s)) pxNum(t.s, Math.round(t.x), Math.round(t.y), t.size >= 15 ? 3 : 2, t.col, 'center'); else txt(t.s, Math.round(t.x), Math.round(t.y), t.size + 2, t.col); }
   c.restore();
 }
 function renderWorld() {
@@ -248,37 +248,37 @@ function drawHUD() {
   panel(10, 10, hw, 72);
   for (let i = 0; i < P.maxLives; i++) { const x = 28 + (i % 10) * 21, y = 27 + Math.floor(i / 10) * 16; uiIcon('heart', x, y, 9, i < P.lives ? '#e43b44' : '#3a4466'); }
   const sx = 28 + Math.min(10, P.maxLives) * 21; for (let i = 0; i < P.shieldMax; i++) uiIcon('shield', sx + i * 19, 27, 8, i < P.shield ? '#2ce8f5' : '#3a4466');
-  uiIcon('coin', 28, 52, 8, '#feae34'); txt(String(G.gold), 42, 52, 19, '#fee761', 'left');
+  uiIcon('coin', 28, 52, 8, '#feae34'); pxNum(String(G.gold), 42, 52, 3, '#fee761', 'left');
   if (G.hasKey) uiIcon('key', hw - 8, 52, 8, '#d6b8ff');
-  txt(STAGES[G.stage][1] + ' • ' + P.itemCount + ' objets', 20, 72, 11, '#9be37a', 'left');
+  txt(stageName(G.stage) + ' • ' + P.itemCount + tr(' objets', ' items'), 20, 72, 11, '#9be37a', 'left');
   // pause button, top right
   const pbx = W - 66;
   BTN.push({ x: pbx, y: 10, w: 54, h: 52, fn: () => { G.state = 'pause'; } }); woodPanel(pbx, 10, 54, 52); c.fillStyle = '#ead4aa'; c.fillRect(pbx + 17, 22, 7, 28); c.fillRect(pbx + 30, 22, 7, 28); c.fillStyle = '#733e39'; c.fillRect(pbx + 17, 47, 7, 3); c.fillRect(pbx + 30, 47, 7, 3);
   const B = MAP.biome, dl = diffLabel();
   panel(W / 2 - 150, 10, 300, 60);
-  txt('ROUND ' + G.round + ' • ' + B.name, W / 2, 25, 16, '#ffffff');
+  txt('ROUND ' + G.round + ' • ' + biomeName(B), W / 2, 25, 16, '#ffffff');
   const D = diff(); c.fillStyle = '#181425'; c.fillRect(W / 2 - 130, 37, 190, 10); c.fillStyle = dl[2]; c.fillRect(W / 2 - 128, 39, Math.round(186 * Math.min(1, (D - 1) / 13)), 6);
-  txt(dl[1], W / 2 - 35, 42, 10, '#fff'); txt(fmtTime(G.time), W / 2 + 102, 42, 14, '#c0cbdc');
-  const obj = G.phase === 'explore' ? 'Trouve l\'autel ☠ et active-le [F]' : G.phase === 'boss' ? 'Tue le boss!' : 'Entre dans le portail [F]';
+  txt(LANG === 'en' ? EN.diff[DIFF_LABELS.indexOf(dl)] : dl[1], W / 2 - 35, 42, 10, '#fff'); txt(fmtTime(G.time), W / 2 + 102, 42, 14, '#c0cbdc');
+  const obj = G.phase === 'explore' ? tr('Trouve l\'autel ☠ et active-le [F]', 'Find the altar ☠ and activate it [F]') : G.phase === 'boss' ? tr('Tue le boss!', 'Kill the boss!') : tr('Entre dans le portail [F]', 'Enter the portal [F]');
   txt(obj, W / 2, 59, 11, G.phase === 'boss' ? '#ff0044' : G.phase === 'cleared' ? '#2ce8f5' : '#d6b8ff');
-  if (G.special) { const S = SPECIALS.find(s => s.id === G.special); txt('★ ' + S.name + ' ★', W / 2, 84, 14, S.col); }
+  if (G.special) { const S = SPECIALS.find(s => s.id === G.special); txt('★ ' + specName(S) + ' ★', W / 2, 84, 14, S.col); }
   drawMinimap();
   const bx = 16, by = H - 66, bs = 48;
   if (P.active) {
     panel(bx - 4, by - 4, 210, bs + 8);
     c.fillStyle = '#181425'; c.fillRect(bx + 2, by + 2, bs - 4, bs - 4);
-    uiIcon(P.active.icon, bx + bs / 2, by + bs / 2, 16, P.active.col); if (P.activeCd > 0) { c.fillStyle = 'rgba(24,20,37,.75)'; const f = P.activeCd / P.activeMax; c.fillRect(bx + 2, by + 2, bs - 4, Math.round((bs - 4) * f)); } else if (Math.floor(T * 2) % 2) { c.strokeStyle = '#fee761'; c.lineWidth = 3; c.strokeRect(bx + 2, by + 2, bs - 4, bs - 4); } txt('E', bx + bs - 7, by + bs - 8, 13, '#fee761'); txt(P.active.name, bx + bs + 10, by + 15, 13, RCOL[P.active.r], 'left'); txt(P.activeCd > 0 ? Math.ceil(P.activeCd) + 's' : 'PRÊT! [E]', bx + bs + 10, by + 33, 12, P.activeCd > 0 ? '#8b9bb4' : '#fee761', 'left');
+    uiIcon(P.active.icon, bx + bs / 2, by + bs / 2, 16, P.active.col); if (P.activeCd > 0) { c.fillStyle = 'rgba(24,20,37,.75)'; const f = P.activeCd / P.activeMax; c.fillRect(bx + 2, by + 2, bs - 4, Math.round((bs - 4) * f)); } else if (Math.floor(T * 2) % 2) { c.strokeStyle = '#fee761'; c.lineWidth = 3; c.strokeRect(bx + 2, by + 2, bs - 4, bs - 4); } txt('E', bx + bs - 7, by + bs - 8, 13, '#fee761'); txt(iName(P.active), bx + bs + 10, by + 15, 13, RCOL[P.active.r], 'left'); txt(P.activeCd > 0 ? Math.ceil(P.activeCd) + 's' : tr('PRÊT! [E]', 'READY! [E]'), bx + bs + 10, by + 33, 12, P.activeCd > 0 ? '#8b9bb4' : '#fee761', 'left');
   }
   let x = 248, shown = 0; const y = H - 24;
   for (const id of P.order) { if (x > W - 60) { txt('+' + (P.order.length - shown), x, y, 13, '#fff', 'left'); break; } const it = IT[id]; c.fillStyle = '#181425'; c.fillRect(x - 13, y - 14, 26, 28); c.fillStyle = RCOL[it.r]; c.fillRect(x - 11, y + 10, 22, 2); uiIcon(it.icon, x, y - 1, 9, it.col); if (P.items[id] > 1) txt('x' + P.items[id], x + 13, y + 9, 10, '#fff', 'right'); x += 30; shown++; }
   const ni = nearestInteract();
   if (ni) {
     let label, col = '#fff';
-    if (ni.kind === 'altar') { label = G.phase === 'explore' ? '[F] Activer l\'autel du boss' : '[F] Entrer dans le portail'; col = G.phase === 'explore' ? '#ff0044' : '#2ce8f5'; }
-    else { const ch = ni.ch, cost = chestCost(ch), name = ch.kind === 'barrel' ? 'Baril d\'objet actif' : ch.kind === 'shrine' ? 'Autel de la chance (42%)' : 'Coffre ' + RAR[ch.r].toLowerCase(); label = '[F] ' + name + '  —  ' + cost + ' or'; col = G.gold >= cost ? (ch.kind === 'chest' ? RCOL[ch.r] : '#fee761') : '#e43b44'; }
+    if (ni.kind === 'altar') { label = G.phase === 'explore' ? tr('[F] Activer l\'autel du boss', '[F] Activate the boss altar') : tr('[F] Entrer dans le portail', '[F] Enter the portal'); col = G.phase === 'explore' ? '#ff0044' : '#2ce8f5'; }
+    else { const ch = ni.ch, cost = chestCost(ch), name = ch.kind === 'barrel' ? tr('Baril d\'objet actif', 'Active item barrel') : ch.kind === 'shrine' ? tr('Autel de la chance (42%)', 'Shrine of chance (42%)') : tr('Coffre ', '') + rarName(ch.r).toLowerCase() + tr('', ' chest'); label = '[F] ' + name + '  —  ' + cost + tr(' or', ' gold'); col = G.gold >= cost ? (ch.kind === 'chest' ? RCOL[ch.r] : '#fee761') : '#e43b44'; }
     ctx.font = `bold 15px ${FONT}`; const w = ctx.measureText(label).width + 34; panel(W / 2 - w / 2, H - 124, w, 32, 'rgba(24,20,37,.94)', col); txt(label, W / 2, H - 108, 15, col);
   }
-  const bl = G.bosses.filter(b => !b.dead); bl.forEach((b, i) => { const w = 440, x0 = W / 2 - w / 2, y0 = 98 + i * 30 + (G.special ? 10 : 0); panel(x0 - 3, y0 - 3, w + 6, 20, '#181425', '#a22633'); c.fillStyle = '#3e2731'; c.fillRect(x0, y0, w, 14); c.fillStyle = '#e43b44'; c.fillRect(x0, y0, Math.round(w * Math.max(0, b.hp / b.maxHp)), 14); c.fillStyle = '#f6757a'; c.fillRect(x0, y0, Math.round(w * Math.max(0, b.hp / b.maxHp)), 4); txt(b.name, W / 2, y0 + 7, 12, '#fff'); });
+  const bl = G.bosses.filter(b => !b.dead); bl.forEach((b, i) => { const w = 440, x0 = W / 2 - w / 2, y0 = 98 + i * 30 + (G.special ? 10 : 0); panel(x0 - 3, y0 - 3, w + 6, 20, '#181425', '#a22633'); c.fillStyle = '#3e2731'; c.fillRect(x0, y0, w, 14); c.fillStyle = '#e43b44'; c.fillRect(x0, y0, Math.round(w * Math.max(0, b.hp / b.maxHp)), 14); c.fillStyle = '#f6757a'; c.fillRect(x0, y0, Math.round(w * Math.max(0, b.hp / b.maxHp)), 4); txt(bossName(b.def), W / 2, y0 + 7, 12, '#fff'); });
   if (G.bn) { const n = G.bn, y0 = 128 + bl.length * 30, w = Math.max(330, n.desc.length * 7.6 + 40), slide = Math.min(1, (3 - n.t) * 5); if (n.t > 0.25 || Math.floor(T * 20) % 2) { panel(W / 2 - w / 2, y0 - (1 - slide) * 20, w, 66, 'rgba(24,20,37,.95)', n.col); txt(n.title, W / 2, y0 + 17 - (1 - slide) * 20, 19, n.col); txt(n.sub, W / 2, y0 + 35 - (1 - slide) * 20, 11, '#8b9bb4'); txt(n.desc, W / 2, y0 + 52 - (1 - slide) * 20, 13, '#ffffff'); } }
   if (G.msg) { const m = G.msg, sc = 1 + Math.max(0, m.t - 2.3) * 1.5; if (m.t > 0.4 || Math.floor(T * 16) % 2) { txt(m.s, W / 2, H / 2 - 70, Math.round(44 * sc), m.col); if (m.sub) txt(m.sub, W / 2, H / 2 - 34, 17, '#ead4aa'); } }
 }
@@ -298,8 +298,8 @@ function drawMinimap() {
 }
 
 /* ---------- buttons ---------- */
-function button(label, x, y, w, h, fn, col = '#63c74d', size) {
-  const hov = mouse.x > x && mouse.x < x + w && mouse.y > y && mouse.y < y + h; BTN.push({ x, y, w, h, fn });
+function button(label, x, y, w, h, fn, col = '#63c74d', size, sel) {
+  const hov = sel || (mouse.x > x && mouse.x < x + w && mouse.y > y && mouse.y < y + h); BTN.push({ x, y, w, h, fn });
   const c = ctx, oy = hov ? 2 : 0; x = Math.round(x); y = Math.round(y);
   c.fillStyle = '#181425'; c.fillRect(x - 3, y - 3 + oy, w + 6, h + 6);
   c.fillStyle = hov ? col : '#262b44'; c.fillRect(x, y + oy, w, h);
@@ -310,46 +310,88 @@ function button(label, x, y, w, h, fn, col = '#63c74d', size) {
 }
 function drawMute() { const s = 34, x = W - s - 14, y = H - s - 14; BTN.push({ x, y, w: s, h: s, fn: toggleMute }); panel(x, y, s, s); uiIcon('bell', x + s / 2, y + s / 2, 9, muted ? '#5a6988' : '#fee761'); if (muted) { ctx.fillStyle = '#e43b44'; for (let k = 0; k < 6; k++) ctx.fillRect(x + 8 + k * 3, y + 8 + k * 3, 3, 3); } }
 
-/* ---------- menu ---------- */
+/* ---------- menu (animated: a little battle plays behind the title) ---------- */
 function randomLooks() { const L = {}; const pool = ITEMS.filter(i => i.look.length); for (let k = 0; k < 7; k++) for (const l of pick(pool).look) L[l] = (L[l] || 0) + 1; return L; }
 function menuInit() {
   const B = pick(BIOMES); genMap(B, null); for (const m of B.mon) bakeMonster(m); initAmb();
-  MENU.cam = { x: MAP.w / 2 - W / 2, y: MAP.h / 2 - H / 2 }; MENU.mons = [];
-  for (let i = 0; i < 10; i++) { const type = pick(B.mon), d = MON[type]; MENU.mons.push({ type, arch: d.arch, x: MENU.cam.x + rand(0, W), y: MENU.cam.y + rand(H * 0.5, H), r: d.r, t: rand(0, 5), ph: rand(0, TAU), hp: 1, maxHp: 1, flash: 0, vx: rand(-45, 45) }); }
-  MENU.timer = 0;
+  MENU.camX0 = 300; MENU.camY0 = MAP.h / 2 - H / 2; MENU.mons = []; MENU.shots = []; MENU.t = 0; MENU.timer = 0; MENU.sel = MENU.sel || 0;
+  MENU.hero = { x: 0, y: 0, px: 0, cd: 0, face: 1, animT: 0, L: randomLooks(), stage: 2 };
+  MENU.floaters = []; for (let k = 0; k < 16; k++) MENU.floaters.push({ it: pick(ITEMS), x: rand(0, 1), y: rand(0, 1), sp: rand(0.02, 0.05), ph: rand(0, TAU) });
+  parts = []; fx = []; texts = []; P = null;
+}
+function menuSpawnMon() {
+  const B = MAP.biome, type = pick(B.mon), d = MON[type], side = Math.random() < 0.5 ? -1 : 1;
+  return { type, arch: d.arch, x: CAM.x + (side < 0 ? -40 : W + 40), y: CAM.y + H * rand(0.8, 0.96), r: d.r, t: rand(0, 5), ph: rand(0, TAU), hp: 3, maxHp: 3, flash: 0, vx: -side * rand(35, 60), elite: Math.random() < 0.15, eliteCol: pick(ELITE_COLS) };
+}
+function updMenu(dt) {
+  MENU.t += dt;
+  CAM.x = MENU.camX0 + (MAP.w - W - 600) * (0.5 - 0.5 * Math.cos(MENU.t * 0.025)); CAM.y = MENU.camY0 + Math.sin(MENU.t * 0.12) * 60;
+  const h = MENU.hero, nx = CAM.x + W * (0.5 + 0.3 * Math.sin(MENU.t * 0.4)); h.face = nx >= h.x ? 1 : -1; h.moving = Math.abs(nx - h.x) > 0.5; h.x = nx; h.y = CAM.y + H * 0.88; h.animT += dt;
+  while (MENU.mons.length < 7) MENU.mons.push(menuSpawnMon());
+  for (const m of MENU.mons) { m.t += dt; m.flash -= dt; const toward = Math.sign(h.x - m.x) || 1; m.vx = lerp(m.vx, toward * Math.abs(m.vx), dt * 0.5); m.x += m.vx * dt; m.y += Math.sin(m.t * 2 + m.ph) * 8 * dt; }
+  MENU.mons = MENU.mons.filter(m => m.hp > 0 && m.x > CAM.x - 120 && m.x < CAM.x + W + 120);
+  h.cd -= dt; let tgt = null, bd = 520 * 520; for (const m of MENU.mons) { const dd = (m.x - h.x) ** 2 + (m.y - h.y) ** 2; if (dd < bd) { bd = dd; tgt = m; } }
+  h.aimX = tgt ? tgt.x - h.x : h.face; h.aimY = tgt ? tgt.y - (h.y - 10) : 0; const al = Math.hypot(h.aimX, h.aimY) || 1; h.aimX /= al; h.aimY /= al; h.shooting = !!tgt;
+  if (tgt && h.cd <= 0) { h.cd = 0.3; h.recoil = 6; MENU.shots.push({ x: h.x + h.aimX * 20, y: h.y - 10 + h.aimY * 20, vx: h.aimX * 520, vy: h.aimY * 520, life: 1.1 }); }
+  h.recoil = Math.max(0, (h.recoil || 0) - dt * 60);
+  for (const b of MENU.shots) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; for (const m of MENU.mons) if (m.hp > 0 && (m.x - b.x) ** 2 + (m.y - b.y) ** 2 < (m.r + 6) ** 2) { b.life = 0; m.hp--; m.flash = 0.12; part(b.x, b.y, '#9be37a', 4, 80, 4, 0.3); if (m.hp <= 0) { part(m.x, m.y, MON[m.type].col, 14, 170, 5, 0.6); part(m.x, m.y, '#fee761', 6, 120, 4, 0.6); } break; } }
+  MENU.shots = MENU.shots.filter(b => b.life > 0);
+  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; if (q.life <= 0) { parts.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= Math.exp(-4 * dt); q.vy *= Math.exp(-4 * dt); }
+  updAmb(dt, 0, 0, MAP.biome.part);
 }
 function drawMenuScene(dt) {
-  if (!MAP) menuInit();
-  MENU.t += dt; CAM.x = MENU.cam.x + Math.sin(MENU.t * 0.05) * 300; CAM.y = MENU.cam.y + Math.cos(MENU.t * 0.04) * 150;
-  for (const m of MENU.mons) { m.t += dt; m.x += m.vx * dt; if (m.x < CAM.x - 60) m.x = CAM.x + W + 50; if (m.x > CAM.x + W + 60) m.x = CAM.x - 50; }
-  updAmb(dt, 0, 0, MAP.biome.part);
+  if (!MAP || !MENU.hero) menuInit();
+  updMenu(dt);
+  const h = MENU.hero;
   renderPixelWorld(CAM.x, CAM.y, () => {
     drawGround(); drawDecor();
-    const list = []; for (const o of MAP.obs) if (inView(o.x, o.y, o.r * 3)) list.push({ y: o.y, o }); for (const m of MENU.mons) list.push({ y: m.y, m });
+    const list = []; for (const o of MAP.obs) if (inView(o.x, o.y, o.r * 3)) list.push({ y: o.y, o }); for (const m of MENU.mons) list.push({ y: m.y, m }); list.push({ y: h.y, hero: 1 });
     list.sort((a, b) => a.y - b.y);
-    for (const it of list) { if (it.o) drawObstacle(it.o); else drawEnemySprite(it.m, false); }
-  }, () => { ctx.globalCompositeOperation = 'lighter'; drawAmb(MAP.biome.part); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(24,20,37,.45)'; ctx.fillRect(-10, -10, W + 20, H + 20); });
+    for (const it of list) {
+      if (it.o) drawObstacle(it.o);
+      else if (it.m) drawEnemySprite(it.m, false);
+      else { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(h.x, h.y + 22, 20, 7, 0, 0, TAU); ctx.fill(); drawHero(h.x, h.y, { L: h.L, stage: h.stage, moving: h.moving, animT: h.animT, face: h.face, aimX: h.aimX, aimY: h.aimY, shooting: h.shooting, recoil: h.recoil, accent: '#9be37a' }); }
+    }
+    ctx.globalCompositeOperation = 'lighter'; for (const b of MENU.shots) glow(b.x, b.y, 16, '#9be37a', 0.6); ctx.globalCompositeOperation = 'source-over';
+    for (const b of MENU.shots) { ctx.fillStyle = '#181425'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, TAU); ctx.fill(); ctx.fillStyle = '#9be37a'; ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, TAU); ctx.fill(); }
+    for (const q of parts) { const sz = Math.max(PX, Math.round(q.s / PX) * PX); ctx.fillStyle = q.col; ctx.fillRect(q.x - sz / 2, q.y - sz / 2, sz, sz); }
+  }, () => { ctx.globalCompositeOperation = 'lighter'; drawAmb(MAP.biome.part); ctx.globalCompositeOperation = 'source-over'; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(24,20,37,.65)'); g.addColorStop(0.55, 'rgba(24,20,37,.25)'); g.addColorStop(1, 'rgba(24,20,37,.1)'); ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20); });
 }
+const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeBack = t => { t = clamp(t, 0, 1); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+function menuActions() { return [[tr('▶  COMMENCER', '▶  START'), newGame, '#63c74d'], [tr('?  COMMENT JOUER', '?  HOW TO PLAY'), () => { G.state = 'howto'; }, '#0099db']]; }
 function drawMenu(dt) {
   drawMenuScene(dt);
-  MENU.timer -= dt; if (MENU.timer <= 0) { MENU.timer = 2.6; MENU.looks = randomLooks(); MENU.stage = 1 + Math.floor(Math.random() * 6); MENU.active = Math.random() < 0.5 ? pick(ITEMS.filter(i => i.active)) : null; }
-  const by = Math.round(Math.sin(T * 2) * 2) * 3, cx = W / 2;
-  txt('PIP', cx, 104 + by, 120, '#9be37a'); txt('ENDLESS BLOOM', cx, 178, 38, '#ff9ec7');
-  txt('Roguelike • Bullet hell • Survie infinie', cx, 214, 15, '#ead4aa');
-  heroScreen(cx - 190, 330, 2, MENU.looks, MENU.stage, true, Math.cos(T * 0.7) > 0 ? 1 : -1);
-  txt(STAGES[MENU.stage][1], cx - 190, 426, 14, '#9be37a');
-  button('▶  COMMENCER', cx - 30, 282, 310, 64, newGame, '#63c74d');
-  button('?  COMMENT JOUER', cx - 30, 364, 310, 54, () => { G.state = 'howto'; }, '#0099db');
-  txt('ou appuie sur ENTRÉE', cx + 125, 436, 12, '#8b9bb4');
-  panel(cx - 230, 470, 460, 72);
-  txt('MEILLEUR SCORE', cx, 490, 13, '#8b9bb4'); txt(BEST.score + ' pts  •  round ' + BEST.round, cx, 518, 22, '#fee761');
-  txt('10 cartes • 43 monstres • 10 boss • ' + (ITEMS.length + BOSS_ITEMS.length + CURSED.length) + ' objets • ' + SYN.length + ' synergies', cx, 572, 13, '#c0cbdc');
-  RAR.forEach((r, i) => txt(r, cx - 300 + i * 120, 600, 13, RCOL[i]));
+  const c = ctx, t = MENU.t, cx = W / 2;
+  // floating item icons
+  for (const f of MENU.floaters) { f.y -= f.sp * dt; if (f.y < -0.1) { f.y = 1.1; f.x = rand(0, 1); f.it = pick(ITEMS); } c.globalAlpha = 0.35; uiIcon(f.it.icon, f.x * W + Math.sin(T + f.ph) * 12, f.y * H, 9, f.it.col); } c.globalAlpha = 1;
+  // title: letters drop in then bounce, subtitle waves
+  const title = 'PIP', tsz = 124; c.font = `bold ${tsz}px ${FONT}`; const tw = c.measureText(title).width; let lx = cx - tw / 2;
+  for (let i = 0; i < title.length; i++) { const ch = title[i], w = c.measureText(ch).width, k = easeBack((t - i * 0.12) / 0.6), y = lerp(-120, 108, k) + Math.round(Math.sin(T * 3 + i * 0.9) * 3) * 2; txt(ch, lx + w / 2 + 4, y + 6, tsz, '#265c42', 'center', false); txt(ch, lx + w / 2, y, tsz, i === 1 ? '#fee761' : '#9be37a'); lx += w; }
+  const sub = 'ENDLESS BLOOM', ssz = 38; c.font = `bold ${ssz}px ${FONT}`; const sw = c.measureText(sub).width; let sx = cx - sw / 2; const sa = easeOut((t - 0.5) / 0.5);
+  c.globalAlpha = sa; for (let i = 0; i < sub.length; i++) { const ch = sub[i], w = c.measureText(ch).width; txt(ch, sx + w / 2, 186 + Math.round(Math.sin(T * 4 - i * 0.5) * 2) * 2, ssz, `hsl(${(330 + Math.sin(T + i * 0.3) * 20) | 0},90%,78%)`); sx += w; } c.globalAlpha = 1;
+  txt(tr('Roguelike • Bullet hell • Survie infinie', 'Roguelike • Bullet hell • Endless survival'), cx, 222, 15, '#ead4aa');
+  // buttons slide in from the right; keyboard selection pulses
+  menuActions().forEach(([label, fn, col], i) => { const k = easeOut((t - 0.4 - i * 0.15) / 0.45), x = cx - 150 + (1 - k) * (W * 0.6), y = 262 + i * 80, hov = mouse.x > x && mouse.x < x + 300 && mouse.y > y && mouse.y < y + 60; if (hov) MENU.sel = i; const sel = MENU.sel === i, pulse = sel ? Math.round(Math.sin(T * 6) * 2) : 0;
+    button(label, x - pulse, y - pulse, 300 + pulse * 2, 60 + pulse * 2, fn, col, 22, sel); if (sel) txt('▶', x - 28 + Math.round(Math.sin(T * 8) * 3), y + 30, 24, col); });
+  txt(tr('↑↓ pour choisir • ENTRÉE pour valider', '↑↓ to choose • ENTER to confirm'), cx, 432, 12, '#c0cbdc');
+  // language toggle
+  const lg = [['FR', 'fr'], ['EN', 'en']]; lg.forEach(([lbl, code], i) => { const x = 16 + i * 62, y = 16, on = LANG === code; BTN.push({ x, y, w: 56, h: 36, fn: () => setLang(code) }); panel(x, y, 56, 36, on ? '#3e8948' : 'rgba(24,20,37,.85)', on ? '#9be37a' : '#3a4466'); txt(lbl, x + 28, y + 18, 17, on ? '#ffffff' : '#8b9bb4'); });
+  txt(tr('Langue [L]', 'Language [L]'), 16, 68, 11, '#c0cbdc', 'left');
+  // best score
+  const bk = easeOut((t - 0.9) / 0.5); c.globalAlpha = bk; panel(cx - 200, 460 + (1 - bk) * 40, 400, 70);
+  txt(tr('MEILLEUR SCORE', 'BEST SCORE'), cx, 480 + (1 - bk) * 40, 13, '#8b9bb4'); pxNum(String(BEST.score), cx - 10, 506 + (1 - bk) * 40, 3, '#fee761', 'right'); txt(tr(' pts  •  round ', ' pts  •  round ') + BEST.round, cx - 6, 507 + (1 - bk) * 40, 18, '#fee761', 'left'); c.globalAlpha = 1;
 }
 function drawHowto(dt) {
   drawMenuScene(dt); const c = ctx; c.fillStyle = 'rgba(24,20,37,.85)'; c.fillRect(0, 0, W, H);
-  txt('COMMENT JOUER', W / 2, 48, 38, '#2ce8f5');
-  const L = [
+  txt(tr('COMMENT JOUER', 'HOW TO PLAY'), W / 2, 48, 38, '#2ce8f5');
+  const L = LANG === 'en' ? [
+    ['CONTROLS', '#fee761', ['WASD / ZQSD: move', 'ARROWS: shoot (8 directions)', 'F: open a chest / activate the altar', 'E: use your active item', 'P / ESC: pause      M: sound']],
+    ['THE GOAL', '#ff9ec7', ['Survive as many rounds as you can.', 'Every enemy that touches you = -1 life.', 'The longer you stay, the harder it gets!']],
+    ['GOLD & CHESTS', '#feae34', ['Enemies drop gold.', 'Spend it on chests (one per rarity).', 'Prices go up every round.']],
+    ['THE BOSS', '#e43b44', ['Find the altar ☠ (see the minimap).', 'Activate it when YOU are ready: the map changes!', 'Kill the boss, then take the portal.']],
+    ['SHOPS', '#2ce8f5', ['A shop after every round.', 'A key is hidden on every map...', 'Find it to open the secret shop!']],
+    ['PIP EVOLVES', '#9be37a', ['Every item changes Pip and his shots.', 'Same item several times = stronger.', 'Some items combine (synergies)!']],
+  ] : [
     ['CONTRÔLES', '#fee761', ['WASD / ZQSD : bouger', 'FLÈCHES : tirer (8 directions)', 'F : ouvrir un coffre / activer l\'autel', 'E : utiliser l\'objet actif', 'P / ÉCHAP : pause      M : son']],
     ['LE BUT', '#ff9ec7', ['Survis le plus de rounds possible.', 'Chaque ennemi qui te touche = -1 vie.', 'Plus le temps passe, plus c\'est dur!']],
     ['L\'OR & LES COFFRES', '#feae34', ['Les ennemis lâchent de l\'or.', 'Dépense-le dans les coffres (1 par rareté).', 'Les prix montent à chaque round.']],
@@ -358,8 +400,8 @@ function drawHowto(dt) {
     ['PIP ÉVOLUE', '#9be37a', ['Chaque objet change Pip et ses tirs.', 'Le même objet plusieurs fois = plus fort.', 'Certains objets se combinent (synergies)!']],
   ];
   const cw = 290, gap = 18, x0 = W / 2 - (cw * 3 + gap * 2) / 2;
-  L.forEach(([t, col, lines], i) => { const x = x0 + (i % 3) * (cw + gap), y = 90 + Math.floor(i / 3) * 222; panel(x, y, cw, 200, 'rgba(38,43,68,.95)', col); txt(t, x + cw / 2, y + 24, 17, col); let yy = y + 58; lines.forEach(l => { wrapText(l, cw - 30, 13).forEach(w => { txt(w, x + cw / 2, yy, 13, '#ffffff', 'center', false); yy += 16; }); yy += 12; }); });
-  button('←  RETOUR', W / 2 - 115, H - 74, 230, 52, () => { G.state = 'menu'; }, '#0099db');
+  L.forEach(([ttl, col, lines], i) => { const k = easeOut((T * 3) % 1000 > 0 ? 1 : 1), x = x0 + (i % 3) * (cw + gap), y = 90 + Math.floor(i / 3) * 222 + Math.round(Math.sin(T * 2 + i) * 2); panel(x, y, cw, 200, 'rgba(38,43,68,.95)', col); txt(ttl, x + cw / 2, y + 24, 17, col); let yy = y + 58; lines.forEach(l => { wrapText(l, cw - 30, 13).forEach(w => { txt(w, x + cw / 2, yy, 13, '#ffffff', 'center', false); yy += 16; }); yy += 12; }); });
+  button(tr('←  RETOUR', '←  BACK'), W / 2 - 115, H - 74, 230, 52, () => { G.state = 'menu'; }, '#0099db');
 }
 
 /* ---------- shop / secret ---------- */
@@ -370,61 +412,61 @@ function itemCard(x, y, w, h, it, price, sold, can, onClick, cursed, hotkey) {
   panel(x, y + oy, w, h, hov ? 'rgba(58,68,102,.98)' : 'rgba(38,43,68,.96)', col);
   c.fillStyle = '#181425'; c.fillRect(x + w / 2 - 34, y + oy + 22, 68, 68); c.fillStyle = rgba(col, 0.25); c.fillRect(x + w / 2 - 31, y + oy + 25, 62, 62);
   uiIcon(it ? it.icon : 'heart', x + w / 2, y + oy + 56 + (hov ? Math.round(Math.sin(T * 6) * 2) * 2 : 0), 22, it ? it.col : '#e43b44');
-  const name = it ? it.name : 'Cœur', nl = wrapText(name, w - 16, 14); nl.forEach((l, i) => txt(l, x + w / 2, y + oy + 108 + i * 16, 14, col));
-  const ry = y + oy + 108 + nl.length * 16; txt(it ? RAR[it.r] + (it.active ? ' • actif' : '') : 'Soin', x + w / 2, ry, 11, '#8b9bb4', 'center', false);
-  if (it && P.items[it.id]) txt('(tu en as ' + P.items[it.id] + ')', x + w / 2, ry + 14, 11, '#9be37a', 'center', false);
-  if (cursed) { let yy = ry + 24; wrapText('+ ' + it.good, w - 20, 13).forEach(l => { txt(l, x + w / 2, yy, 13, '#63c74d', 'center', false); yy += 16; }); yy += 6; wrapText('– ' + it.bad, w - 20, 13).forEach(l => { txt(l, x + w / 2, yy, 13, '#e43b44', 'center', false); yy += 16; }); }
-  else { const dl = wrapText(it ? it.desc : '+1 vie (ou +1 vie max si pleine)', w - 16, 11); dl.slice(0, 5).forEach((l, i) => txt(l, x + w / 2, ry + 32 + i * 14, 11, '#ead4aa', 'center', false)); }
-  if (price !== null) { const py = y + oy + h - 36; c.fillStyle = sold ? '#3a4466' : can ? '#3e2731' : '#262b44'; c.fillRect(x + 12, py, w - 24, 24); if (sold) txt('VENDU', x + w / 2, py + 12, 13, '#8b9bb4'); else { uiIcon('coin', x + w / 2 - 24, py + 12, 7, '#feae34'); txt(String(price), x + w / 2 + 6, py + 12, 15, can ? '#fee761' : '#e43b44'); } }
-  else txt(hov ? '▶ CHOISIR' : 'GRATUIT', x + w / 2, y + oy + h - 22, 14, '#d6b8ff');
+  const name = it ? iName(it) : tr('Cœur', 'Heart'), nl = wrapText(name, w - 16, 14); nl.forEach((l, i) => txt(l, x + w / 2, y + oy + 108 + i * 16, 14, col));
+  const ry = y + oy + 108 + nl.length * 16; txt(it ? rarName(it.r) + (it.active ? tr(' • actif', ' • active') : '') : tr('Soin', 'Heal'), x + w / 2, ry, 11, '#8b9bb4', 'center', false);
+  if (it && P.items[it.id]) txt(tr('(tu en as ', '(you have ') + P.items[it.id] + ')', x + w / 2, ry + 14, 11, '#9be37a', 'center', false);
+  if (cursed) { let yy = ry + 24; wrapText('+ ' + iGood(it), w - 20, 13).forEach(l => { txt(l, x + w / 2, yy, 13, '#63c74d', 'center', false); yy += 16; }); yy += 6; wrapText('– ' + iBad(it), w - 20, 13).forEach(l => { txt(l, x + w / 2, yy, 13, '#e43b44', 'center', false); yy += 16; }); }
+  else { const dl = wrapText(it ? iDesc(it) : tr('+1 vie (ou +1 vie max si pleine)', '+1 life (or +1 max life if full)'), w - 16, 11); dl.slice(0, 5).forEach((l, i) => txt(l, x + w / 2, ry + 32 + i * 14, 11, '#ead4aa', 'center', false)); }
+  if (price !== null) { const py = y + oy + h - 36; c.fillStyle = sold ? '#3a4466' : can ? '#3e2731' : '#262b44'; c.fillRect(x + 12, py, w - 24, 24); if (sold) txt(tr('VENDU', 'SOLD'), x + w / 2, py + 12, 13, '#8b9bb4'); else { uiIcon('coin', x + w / 2 - 22, py + 12, 7, '#feae34'); pxNum(String(price), x + w / 2 - 10, py + 12, 2, can ? '#fee761' : '#e43b44', 'left'); } }
+  else txt(hov ? tr('▶ CHOISIR', '▶ CHOOSE') : tr('GRATUIT', 'FREE'), x + w / 2, y + oy + h - 22, 14, '#d6b8ff');
   if (hotkey) txt(hotkey, x + 14, y + oy + 16, 12, '#5a6988');
   c.globalAlpha = 1;
 }
 function drawShop() {
   const c = ctx; c.fillStyle = 'rgba(24,20,37,.88)'; c.fillRect(0, 0, W, H);
-  txt('BOUTIQUE', W / 2, 46, 40, '#2ce8f5'); txt('Round ' + G.round + ' terminé! Dépense ton or avant de partir.', W / 2, 82, 14, '#ead4aa');
-  panel(W / 2 - 95, 96, 190, 36); uiIcon('coin', W / 2 - 52, 114, 10, '#feae34'); txt(String(G.gold), W / 2 + 6, 114, 22, '#fee761');
-  if (G.interestGain > 0) txt('+' + G.interestGain + ' or d\'intérêts (Tirelire)', W / 2, 146, 12, '#ff9ec7');
+  txt(tr('BOUTIQUE', 'SHOP'), W / 2, 46, 40, '#2ce8f5'); txt(tr('Round ' + G.round + ' terminé! Dépense ton or avant de partir.', 'Round ' + G.round + ' cleared! Spend your gold before leaving.'), W / 2, 82, 14, '#ead4aa');
+  panel(W / 2 - 95, 96, 190, 36); uiIcon('coin', W / 2 - 52, 114, 10, '#feae34'); pxNum(String(G.gold), W / 2 - 34, 114, 3, '#fee761', 'left');
+  if (G.interestGain > 0) txt('+' + G.interestGain + tr(' or d\'intérêts (Tirelire)', ' gold interest (Piggy Bank)'), W / 2, 146, 12, '#ff9ec7');
   const o = G.shop.offers, w = 142, gap = 14, x0 = (W - (o.length * w + (o.length - 1) * gap)) / 2;
   o.forEach((of, i) => itemCard(x0 + i * (w + gap), 166, w, 300, of.heart ? null : of.it, of.price, of.sold, G.gold >= of.price, () => shopBuy(i), false, String(i + 1)));
-  button('↻ Relancer (' + rerollCost() + ' or) [R]', W / 2 - 330, 496, 300, 52, shopReroll, '#feae34', 16);
-  button('CONTINUER ▶ [ENTRÉE]', W / 2 + 30, 496, 300, 52, shopContinue, '#63c74d', 16);
-  txt(G.hasKey ? 'Tu as la clé: la boutique secrète t\'attend après!' : 'Astuce: une clé cachée sur la carte ouvre une boutique secrète.', W / 2, 580, 13, G.hasKey ? '#d6b8ff' : '#8b9bb4');
+  button(tr('↻ Relancer (', '↻ Reroll (') + rerollCost() + tr(' or) [R]', ' gold) [R]'), W / 2 - 330, 496, 300, 52, shopReroll, '#feae34', 16);
+  button(tr('CONTINUER ▶ [ENTRÉE]', 'CONTINUE ▶ [ENTER]'), W / 2 + 30, 496, 300, 52, shopContinue, '#63c74d', 16);
+  txt(G.hasKey ? tr('Tu as la clé: la boutique secrète t\'attend après!', 'You have the key: the secret shop awaits next!') : tr('Astuce: une clé cachée sur la carte ouvre une boutique secrète.', 'Tip: a key hidden on the map opens a secret shop.'), W / 2, 580, 13, G.hasKey ? '#d6b8ff' : '#8b9bb4');
 }
 function drawSecret() {
   const c = ctx; c.fillStyle = 'rgba(30,8,30,.93)'; c.fillRect(0, 0, W, H);
   for (let k = 0; k < 40; k++) { const x = (k * 97 + T * 20 * (k % 3 + 1)) % W, y = (k * 53 + T * 10) % H; c.fillStyle = k % 2 ? '#68386c' : '#b55088'; c.fillRect(Math.round(x / 3) * 3, Math.round(y / 3) * 3, 3, 3); }
-  txt('BOUTIQUE SECRÈTE', W / 2, 54, 42, '#d6b8ff'); txt('Un pouvoir immense... avec un prix. Choisis UN seul objet, gratuitement.', W / 2, 92, 14, '#ead4aa');
+  txt(tr('BOUTIQUE SECRÈTE', 'SECRET SHOP'), W / 2, 54, 42, '#d6b8ff'); txt(tr('Un pouvoir immense... avec un prix. Choisis UN seul objet, gratuitement.', 'Immense power... at a price. Pick ONE item, for free.'), W / 2, 92, 14, '#ead4aa');
   const o = G.secret.opts, w = 230, gap = 28, x0 = (W - (3 * w + 2 * gap)) / 2;
   o.forEach((it, i) => itemCard(x0 + i * (w + gap), 130, w, 300, it, null, false, true, () => secretPick(i), true, String(i + 1)));
-  button('Refuser et partir', W / 2 - 125, 462, 250, 48, () => secretPick(-1), '#8b9bb4', 16);
+  button(tr('Refuser et partir', 'Refuse and leave'), W / 2 - 125, 462, 250, 48, () => secretPick(-1), '#8b9bb4', 16);
 }
 
 /* ---------- pause / game over ---------- */
 function statLines() {
   const s = P.st, pc = v => Math.round(Math.min(1, v) * 100) + '%';
-  return [['Dégâts', effDmg().toFixed(1)], ['Tirs / sec', (1 / fireDelay()).toFixed(2)], ['Tirs par salve', s.shots + (s.rear ? ' +arr' : '') + (s.side ? ' +côtés' : '')], ['Vitesse tirs', Math.round(s.shotSpeed)], ['Portée', Math.round(s.range)], ['Vitesse', Math.round(s.speed)],
-  ['Perforation', s.brim ? '∞' : s.pierce], ['Rebonds', s.bounce], ['Critique', pc(s.crit) + ' x' + s.critMult.toFixed(1)], ['Chance', s.luck.toFixed(1)], ['Esquive', pc(s.dodge)], ['Brûlure', pc(s.burn)], ['Poison', pc(s.poison)], ['Gel', pc(s.slow)], ['Chaîne', pc(s.chain)], ['Explosion', pc(s.explode)], ['Or gagné', 'x' + s.goldMult.toFixed(2)], ['Résurrections', s.revive]];
+  return [[tr('Dégâts', 'Damage'), effDmg().toFixed(1)], [tr('Tirs / sec', 'Shots / sec'), (1 / fireDelay()).toFixed(2)], [tr('Tirs par salve', 'Shots per volley'), s.shots + (s.rear ? tr(' +arr', ' +back') : '') + (s.side ? tr(' +côtés', ' +sides') : '')], [tr('Vitesse tirs', 'Shot speed'), Math.round(s.shotSpeed)], [tr('Portée', 'Range'), Math.round(s.range)], [tr('Vitesse', 'Speed'), Math.round(s.speed)],
+  [tr('Perforation', 'Pierce'), s.brim ? '∞' : s.pierce], [tr('Rebonds', 'Bounces'), s.bounce], [tr('Critique', 'Crit'), pc(s.crit) + ' x' + s.critMult.toFixed(1)], [tr('Chance', 'Luck'), s.luck.toFixed(1)], [tr('Esquive', 'Dodge'), pc(s.dodge)], [tr('Brûlure', 'Burn'), pc(s.burn)], ['Poison', pc(s.poison)], [tr('Gel', 'Chill'), pc(s.slow)], [tr('Chaîne', 'Chain'), pc(s.chain)], ['Explosion', pc(s.explode)], [tr('Or gagné', 'Gold gain'), 'x' + s.goldMult.toFixed(2)], [tr('Résurrections', 'Revives'), s.revive]];
 }
 function drawPause() {
   const c = ctx; c.fillStyle = 'rgba(24,20,37,.88)'; c.fillRect(0, 0, W, H);
   txt('PAUSE', W / 2, 48, 42, '#fff');
   const x0 = W / 2 - 450;
   panel(x0, 84, 260, 410); txt('STATS', x0 + 130, 104, 16, '#fee761'); statLines().forEach(([k, v], i) => { const y = 128 + i * 20; txt(k, x0 + 16, y, 13, '#8b9bb4', 'left', false); txt(String(v), x0 + 244, y, 13, '#fff', 'right', false); });
-  panel(x0 + 278, 84, 622, 410); txt('OBJETS (' + P.itemCount + ')', x0 + 589, 104, 16, '#fee761');
-  let i = 0; for (const id of P.order) { const it = IT[id], col = Math.floor(i / 19), row = i % 19, x = x0 + 294 + col * 205, y = 128 + row * 19; if (col > 2) break; uiIcon(it.icon, x + 6, y, 6, it.col); txt(it.name + (P.items[id] > 1 ? ' x' + P.items[id] : ''), x + 18, y, 12, RCOL[it.r], 'left', false); i++; }
-  if (!P.order.length) txt('Aucun objet pour l\'instant — ouvre des coffres!', x0 + 589, 144, 13, '#5a6988');
-  const syn = SYN.filter(s => G.syn[s.id]); if (syn.length) txt('SYNERGIES: ' + syn.map(s => s.name).join(', '), W / 2, 516, 12, '#2ce8f5');
-  button('REPRENDRE', W / 2 - 255, 544, 160, 48, () => { G.state = 'play'; }, '#63c74d', 15); button('RECOMMENCER', W / 2 - 80, 544, 160, 48, newGame, '#feae34', 15); button('MENU', W / 2 + 95, 544, 160, 48, toMenu, '#e43b44', 15);
+  panel(x0 + 278, 84, 622, 410); txt(tr('OBJETS (', 'ITEMS (') + P.itemCount + ')', x0 + 589, 104, 16, '#fee761');
+  let i = 0; for (const id of P.order) { const it = IT[id], col = Math.floor(i / 19), row = i % 19, x = x0 + 294 + col * 205, y = 128 + row * 19; if (col > 2) break; uiIcon(it.icon, x + 6, y, 6, it.col); txt(iName(it) + (P.items[id] > 1 ? ' x' + P.items[id] : ''), x + 18, y, 12, RCOL[it.r], 'left', false); i++; }
+  if (!P.order.length) txt(tr('Aucun objet pour l\'instant — ouvre des coffres!', 'No items yet — open some chests!'), x0 + 589, 144, 13, '#5a6988');
+  const syn = SYN.filter(s => G.syn[s.id]); if (syn.length) txt(tr('SYNERGIES: ', 'SYNERGIES: ') + syn.map(s => synName(s)).join(', '), W / 2, 516, 12, '#2ce8f5');
+  button(tr('REPRENDRE', 'RESUME'), W / 2 - 255, 544, 160, 48, () => { G.state = 'play'; }, '#63c74d', 15); button(tr('RECOMMENCER', 'RESTART'), W / 2 - 80, 544, 160, 48, newGame, '#feae34', 15); button('MENU', W / 2 + 95, 544, 160, 48, toMenu, '#e43b44', 15);
 }
 function drawOver() {
   const c = ctx, a = Math.min(1, G.overT * 2); c.fillStyle = `rgba(40,8,20,${0.85 * a})`; c.fillRect(0, 0, W, H); if (a < 1) return;
-  txt('PIP S\'EST FANÉ...', W / 2, 78, 52, '#e43b44');
+  txt(tr('PIP S\'EST FANÉ...', 'PIP HAS WILTED...'), W / 2, 78, 52, '#e43b44');
   heroScreen(W / 2, 175, 2, P.looks, G.stage, false, 1);
-  const rows = [['Round atteint', G.round], ['Score', G.score], ['Ennemis tués', G.kills], ['Boss vaincus', G.bossesKilled], ['Temps', fmtTime(G.time)], ['Objets', P.itemCount], ['Forme finale', STAGES[G.stage][1]]];
+  const rows = [[tr('Round atteint', 'Round reached'), G.round], ['Score', G.score], [tr('Ennemis tués', 'Enemies killed'), G.kills], [tr('Boss vaincus', 'Bosses defeated'), G.bossesKilled], [tr('Temps', 'Time'), fmtTime(G.time)], [tr('Objets', 'Items'), P.itemCount], [tr('Forme finale', 'Final form'), stageName(G.stage)]];
   rows.forEach(([k, v], i) => { const y = 272 + i * 25; txt(k, W / 2 - 20, y, 16, '#8b9bb4', 'right'); txt(String(v), W / 2 + 20, y, 16, '#fff', 'left'); });
-  txt(G.newBest ? '★ NOUVEAU RECORD! ★' : 'Record: ' + BEST.score + ' pts • round ' + BEST.round, W / 2, 460, 16, G.newBest ? '#fee761' : '#8b9bb4');
-  button('↻  RECOMMENCER  (R)', W / 2 - 235, 492, 265, 60, newGame, '#63c74d'); button('MENU', W / 2 + 50, 492, 185, 60, toMenu, '#ff9ec7');
+  txt(G.newBest ? tr('★ NOUVEAU RECORD! ★', '★ NEW RECORD! ★') : tr('Record: ', 'Best: ') + BEST.score + ' pts • round ' + BEST.round, W / 2, 460, 16, G.newBest ? '#fee761' : '#8b9bb4');
+  button(tr('↻  RECOMMENCER  (R)', '↻  RESTART  (R)'), W / 2 - 235, 492, 265, 60, newGame, '#63c74d'); button('MENU', W / 2 + 50, 492, 185, 60, toMenu, '#ff9ec7');
 }
 
 function render(dt) {

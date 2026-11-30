@@ -18,21 +18,21 @@ function genMap(biome, special) {
     if (x < 80 || y < 80 || x > w - 80 || y > h - 80) return;
     const o = { x, y, r, type, v: randi(0, 1) };
     if (!farOK(o, 280)) return;
-    for (const q of M.obs) if (d2(q, o) < (q.r + o.r + 14) ** 2) return;
+    for (const q of M.obs) if (d2(q, o) < (q.r + o.r + 60) ** 2) return;
     M.obs.push(o);
   };
-  for (let i = 0; i < 55; i++) { const cx = rand(100, w - 100), cy = rand(100, h - 100), n = randi(2, 6); for (let k = 0; k < n; k++) addObs(cx + rand(-150, 150), cy + rand(-150, 150)); }
-  for (let i = 0; i < 70; i++) addObs(rand(100, w - 100), rand(100, h - 100));
+  for (let i = 0; i < 16; i++) { const cx = rand(100, w - 100), cy = rand(100, h - 100), n = randi(2, 4); for (let k = 0; k < n; k++) addObs(cx + rand(-180, 180), cy + rand(-180, 180)); }
+  for (let i = 0; i < 22; i++) addObs(rand(100, w - 100), rand(100, h - 100));
   // room-like walls made of blocks (with gaps), torches at their ends, crates here and there
-  const BS = 48, put = (x, y, type, r, v) => { if (x < 80 || y < 80 || x > w - 80 || y > h - 80) return false; const o = { x, y, r, type, v }; if (!farOK(o, 300)) return false; for (const q of M.obs) if (d2(q, o) < (q.r + o.r - (q.type === 'block' && type === 'block' ? 30 : 0)) ** 2) return false; M.obs.push(o); return true; };
-  for (let i = 0; i < 26; i++) {
+  const BS = 48, put = (x, y, type, r, v) => { if (x < 80 || y < 80 || x > w - 80 || y > h - 80) return false; const o = { x, y, r, type, v }; if (!farOK(o, 300)) return false; for (const q of M.obs) if (d2(q, o) < (q.r + o.r + (q.type === 'block' && type === 'block' ? -30 : 45)) ** 2) return false; M.obs.push(o); return true; };
+  for (let i = 0; i < 9; i++) {
     const horiz = Math.random() < 0.5, len = randi(4, 10), sx = rand(200, w - 200 - (horiz ? len * BS : 0)), sy = rand(200, h - 200 - (horiz ? 0 : len * BS)), gap = len > 6 ? randi(2, len - 3) : -1;
     for (let k = 0; k < len; k++) { if (k === gap || k === gap + 1) continue; put(sx + (horiz ? k * BS : 0), sy + (horiz ? 0 : k * BS), 'block', 24, B.id); }
     const ex = sx + (horiz ? len * BS : 0) + (horiz ? 4 : 30), ey = sy + (horiz ? 30 : len * BS);
     put(sx - (horiz ? 30 : -30), sy + (horiz ? 0 : -20), 'torch', 11, 0); put(ex, ey, 'torch', 11, 0);
   }
-  for (let i = 0; i < 30; i++) { const cx = rand(150, w - 150), cy = rand(150, h - 150), n = randi(1, 3); for (let k = 0; k < n; k++) put(cx + k * 46, cy + (k % 2) * 10, 'crate', 22, 0); }
-  for (let i = 0; i < 25; i++) put(rand(150, w - 150), rand(150, h - 150), 'torch', 11, 0);
+  for (let i = 0; i < 10; i++) { const cx = rand(150, w - 150), cy = rand(150, h - 150), n = randi(1, 2); for (let k = 0; k < n; k++) put(cx + k * 46, cy + (k % 2) * 10, 'crate', 22, 0); }
+  for (let i = 0; i < 14; i++) put(rand(150, w - 150), rand(150, h - 150), 'torch', 11, 0);
   for (const o of M.obs) { const x0 = Math.floor((o.x - o.r) / CELL), x1 = Math.floor((o.x + o.r) / CELL), y0 = Math.floor((o.y - o.r) / CELL), y1 = Math.floor((o.y + o.r) / CELL); for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) { const k = cx * 10000 + cy; if (!M.grid.has(k)) M.grid.set(k, []); M.grid.get(k).push(o); } }
   MAP = M;
   // chests
