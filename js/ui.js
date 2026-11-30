@@ -369,7 +369,7 @@ function drawMenu(dt) {
   for (let i = 0; i < title.length; i++) { const ch = title[i], w = c.measureText(ch).width, k = easeBack((t - i * 0.12) / 0.6), y = lerp(-120, 108, k) + Math.round(Math.sin(T * 3 + i * 0.9) * 3) * 2; txt(ch, lx + w / 2 + 4, y + 6, tsz, '#265c42', 'center', false); txt(ch, lx + w / 2, y, tsz, i === 1 ? '#fee761' : '#9be37a'); lx += w; }
   const sub = 'ENDLESS BLOOM', ssz = 38; c.font = `bold ${ssz}px ${FONT}`; const sw = c.measureText(sub).width; let sx = cx - sw / 2; const sa = easeOut((t - 0.5) / 0.5);
   c.globalAlpha = sa; for (let i = 0; i < sub.length; i++) { const ch = sub[i], w = c.measureText(ch).width; txt(ch, sx + w / 2, 186 + Math.round(Math.sin(T * 4 - i * 0.5) * 2) * 2, ssz, `hsl(${(330 + Math.sin(T + i * 0.3) * 20) | 0},90%,78%)`); sx += w; } c.globalAlpha = 1;
-  txt(tr('Roguelike • Bullet hell • Survie infinie', 'Roguelike • Bullet hell • Endless survival'), cx, 222, 15, '#ead4aa');
+  txt(tr('Évolué et survivé', 'Bloom and survive'), cx, 222, 15, '#ead4aa');
   // buttons slide in from the right; keyboard selection pulses
   menuActions().forEach(([label, fn, col], i) => { const k = easeOut((t - 0.4 - i * 0.15) / 0.45), x = cx - 150 + (1 - k) * (W * 0.6), y = 262 + i * 80, hov = mouse.x > x && mouse.x < x + 300 && mouse.y > y && mouse.y < y + 60; if (hov) MENU.sel = i; const sel = MENU.sel === i, pulse = sel ? Math.round(Math.sin(T * 6) * 2) : 0;
     button(label, x - pulse, y - pulse, 300 + pulse * 2, 60 + pulse * 2, fn, col, 22, sel); if (sel) txt('▶', x - 28 + Math.round(Math.sin(T * 8) * 3), y + 30, 24, col); });
