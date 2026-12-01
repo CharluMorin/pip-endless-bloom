@@ -240,7 +240,7 @@ function killEnemy(e) {
   if (Math.random() < s.midas) { explode(e.x, e.y, 80, effDmg() * 2); dropCoins(e.x, e.y, 6 * goldScale()); text(e.x, e.y - 24, 'MIDAS!', '#ffd43b', 14); }
   // on-death effects
   if (e.arch === 'splitter' && !e.small) for (let k = 0; k < 2; k++) { const m = makeEnemy(e.type, e.x + rand(-8, 8), e.y + rand(-8, 8), false, true); m.kx = rand(-160, 160); m.ky = rand(-160, 160); }
-  if (e.arch === 'bomber') { ring(e.x, e.y, diff() > 5 ? 12 : 8, rand(0, TAU), bspd() * 0.75, 5, d.bc); fx.push({ type: 'boom', x: e.x, y: e.y, r: 34, t: 0.3, max: 0.3 }); }
+  if (e.arch === 'bomber') { ring(e.x, e.y, diff() < 3 ? 5 : diff() > 5 ? 12 : 8, rand(0, TAU), bspd() * 0.75, 5, d.bc); fx.push({ type: 'boom', x: e.x, y: e.y, r: 34, t: 0.3, max: 0.3 }); }
   if (e.pois > 0 && s.toxicSpread && zones.length < 90) zones.push({ x: e.x, y: e.y, r: 55 * (G.syn.plaguestorm ? 1.5 : 1), t: 2.5, max: 2.5, type: 'poison' });
   if (e.slowT > 0 && s.iceShatter) for (let k = 0; k < 6; k++) spawnTear(e.x, e.y, k / 6 * TAU + rand(0, 1), effDmg() * 0.5, true);
   if (e.burn > 0 && s.magmaBoom) explode(e.x, e.y, 50, effDmg() * 0.8 * s.magmaBoom);
@@ -402,7 +402,7 @@ function updEnemies(dt) {
         break;
       case 'bomber': vx = ux * e.spd; vy = uy * e.spd; if (d < e.r + P.r + 14) { killEnemy(e); continue; } break;
       case 'spinner': vx = ux * e.spd * 0.6 + Math.cos(e.t) * 20; vy = uy * e.spd * 0.6 + Math.sin(e.t * 1.3) * 20; e.timer -= dt * sl;
-        if (e.timer <= 0 && d < 650) { e.timer = 0.15; e.ang += 0.38; const arms = (D > 6 || e.elite) ? 3 : 2; for (let k = 0; k < arms; k++) eb(e.x, e.y, e.ang + k * TAU / arms, bspd() * 0.55, 5, md.bc); } break;
+        if (e.timer <= 0 && d < 520) { e.timer = D < 3 ? 0.55 : D < 5 ? 0.35 : D < 8 ? 0.22 : 0.15; e.ang += 0.45; const arms = Math.min(3, (D < 4 ? 1 : D < 7 ? 2 : 3) + (e.elite ? 1 : 0)); for (let k = 0; k < arms; k++) eb(e.x, e.y, e.ang + k * TAU / arms, bspd() * 0.55, 5, md.bc); } break;
       case 'ghost': { const w = Math.sin(e.t * 3) * 0.9; vx = (ux - uy * w) * e.spd; vy = (uy + ux * w) * e.spd; e.timer -= dt * sl; if (D > 4 && e.timer <= 0 && d < 500) { e.timer = 3; fan(e.x, e.y, ang, 3, 0.3, bspd() * 0.8, 5, md.bc); } break; }
       case 'summoner': { const f = d < 230 ? -1 : d > 330 ? 1 : 0; vx = ux * f * e.spd; vy = uy * f * e.spd; e.timer2 -= dt * sl; if (e.timer2 <= 0 && d < 600) { e.timer2 = 5.5; for (let k = 0; k < 2 + (e.elite ? 2 : 0); k++) makeEnemy(MAP.biome.mon[1], e.x + rand(-30, 30), e.y + rand(-30, 30), false, true); part(e.x, e.y, md.bc, 14, 150, 4, 0.5); }
         e.timer -= dt * sl; if (e.timer <= 0 && d < 550) { e.timer = 2.5; fan(e.x, e.y, ang, 2, 0.4, bspd() * 0.7, 6, md.bc); } break; }
@@ -412,7 +412,7 @@ function updEnemies(dt) {
         break; }
       case 'burrower': e.timer -= dt * sl;
         if (e.st === 0) { e.burrow = true; vx = ux * e.spd * 2; vy = uy * e.spd * 2; if (e.timer <= 0 || d < 60) { e.st = 1; e.timer = 0.6; warns.push({ x: e.x, y: e.y, r: 34, t: 0.6, max: 0.6, kind: 'mark' }); } }
-        else if (e.st === 1) { if (e.timer <= 0) { e.st = 2; e.timer = 2.6; e.burrow = false; ring(e.x, e.y, 8 + Math.floor(D / 2), rand(0, TAU), bspd() * 0.7, 5, md.bc); part(e.x, e.y, '#a67c00', 16, 160, 4, 0.5); } }
+        else if (e.st === 1) { if (e.timer <= 0) { e.st = 2; e.timer = 2.6; e.burrow = false; ring(e.x, e.y, (D < 3 ? 5 : 8) + Math.floor(D / 2), rand(0, TAU), bspd() * 0.7, 5, md.bc); part(e.x, e.y, '#a67c00', 16, 160, 4, 0.5); } }
         else { vx = ux * e.spd * 0.5; vy = uy * e.spd * 0.5; if (e.timer <= 0) { e.st = 0; e.timer = rand(2, 3.2); } }
         break;
       case 'thief':
